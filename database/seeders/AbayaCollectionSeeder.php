@@ -7,15 +7,21 @@ use App\Models\Color;
 use App\Models\Coupon;
 use App\Models\Fabric;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\ShippingCity;
 use App\Models\Size;
 use App\Services\ProductVariantGenerator;
 use App\Services\StoreSettings;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AbayaCollectionSeeder extends Seeder
 {
+    public const PHOTO_DIRECTORY = __DIR__.'/abaya-collection-photos';
+
+    public const STORAGE_DIRECTORY = 'products/collection';
+
     /**
      * @return list<string>
      */
@@ -310,8 +316,14 @@ class AbayaCollectionSeeder extends Seeder
 
                 $product->images()->delete();
                 foreach ($data['images'] as $sort => $img) {
+                    $storagePath = self::STORAGE_DIRECTORY.'/'.$img['file'];
+                    $sourcePath = self::PHOTO_DIRECTORY.'/'.$img['file'];
+                    if (is_file($sourcePath) && ! Storage::disk('public')->exists($storagePath)) {
+                        Storage::disk('public')->put($storagePath, (string) file_get_contents($sourcePath));
+                    }
+
                     $product->images()->create([
-                        'path' => 'products/collection/'.$img['file'],
+                        'path' => $storagePath,
                         'color_id' => $color->id,
                         'type' => $img['type'],
                         'alt' => $data['name_ar'],
@@ -358,6 +370,92 @@ class AbayaCollectionSeeder extends Seeder
                 ],
                 'paymentMethods' => StoreSettings::PAYMENT_METHODS,
             ]);
+
+            $reviewsData = [
+                [
+                    'code' => 'QS301',
+                    'name' => 'ميرة المنصوري',
+                    'city' => 'دبي',
+                    'rating' => 5,
+                    'date' => '2026-12-10',
+                    'body' => 'العباية العنابية على الطبيعة أفخم من الصور بكثير، قماش الجاكار ثقيل وراقي ومقاس 54 طلع مضبوط بالملّي.',
+                ],
+                [
+                    'code' => 'QS302',
+                    'name' => 'علياء الشامسي',
+                    'city' => 'أبوظبي',
+                    'rating' => 5,
+                    'date' => '2026-12-11',
+                    'body' => 'اللون الرمادي مع اللمسة الذهبية يجنن في المناسبات والاستقبال، والخامة ناعمة جداً وما تتكرمش.',
+                ],
+                [
+                    'code' => 'QS303',
+                    'name' => 'شمة المهيري',
+                    'city' => 'الشارقة',
+                    'rating' => 5,
+                    'date' => '2026-12-12',
+                    'body' => 'حواف المخمل الأسود مع الموكا عطت العباية فخامة مو طبيعية، والشحن وصلني ثاني يوم بـ 20 درهم بس.',
+                ],
+                [
+                    'code' => 'QS304',
+                    'name' => 'حصة الكعبي',
+                    'city' => 'العين',
+                    'rating' => 5,
+                    'date' => '2026-12-12',
+                    'body' => 'الكريمي بالدانتيل المقصوص ليزر خيالي! لبستها في جمعة الأهل والكل سألني من وين، أكيد مو آخر طلب.',
+                ],
+                [
+                    'code' => 'QS305',
+                    'name' => 'موزة النعيمي',
+                    'city' => 'عجمان',
+                    'rating' => 4,
+                    'date' => '2026-12-13',
+                    'body' => 'لونها الموف هادي وذرب جداً وخامة الحرير باردة ومريحة في اللبس، التغليف وصل مرتب وأنيق.',
+                ],
+                [
+                    'code' => 'QS306',
+                    'name' => 'روضة القاسمي',
+                    'city' => 'رأس الخيمة',
+                    'rating' => 5,
+                    'date' => '2026-12-14',
+                    'body' => 'المخمل الأسود مع التول والتحديد الأبيض قصتها تجنن وتطوّل الجسم، والسعر 100 درهم فرصة لا تتعوض.',
+                ],
+                [
+                    'code' => 'QS307',
+                    'name' => 'لطيفة الظاهري',
+                    'city' => 'الفجيرة',
+                    'rating' => 5,
+                    'date' => '2026-12-14',
+                    'body' => 'تطريز الورود الكحلي والخرز من الخلف فخم جداً ومرتب، أخذت مقاس 56 وجاني الطول مثالي.',
+                ],
+                [
+                    'code' => 'QS301',
+                    'name' => 'ندى السويدي',
+                    'city' => 'دبي',
+                    'rating' => 5,
+                    'date' => '2026-12-15',
+                    'body' => 'طلبت ثلاث عبايات واستخدمت كود QUEEN10، الجودة ممتازة والتوصيل سريع وخدمة العملاء راقية.',
+                ],
+            ];
+
+            foreach ($reviewsData as $r) {
+                $product = Product::query()->where('code', $r['code'])->first();
+                if (! $product) {
+                    continue;
+                }
+
+                Review::query()->updateOrCreate(
+                    ['product_id' => $product->id, 'name' => $r['name']],
+                    [
+                        'city' => $r['city'],
+                        'rating' => $r['rating'],
+                        'body' => $r['body'],
+                        'is_approved' => true,
+                        'created_at' => $r['date'].' 14:00:00',
+                        'updated_at' => $r['date'].' 14:00:00',
+                    ]
+                );
+            }
         });
     }
 }

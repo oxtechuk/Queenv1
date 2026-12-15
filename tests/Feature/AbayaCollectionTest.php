@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use Database\Seeders\AbayaCollectionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AbayaCollectionTest extends TestCase
@@ -13,11 +14,15 @@ class AbayaCollectionTest extends TestCase
 
     public function test_collection_seeder_configures_abayas_sizes_care_coupon_and_fixed_shipping(): void
     {
+        Storage::fake('public');
+
         Product::query()->create(['code' => 'OLD1', 'slug' => 'old-1', 'name_ar' => 'قديم', 'price' => 300]);
 
         $this->seed(AbayaCollectionSeeder::class);
 
         $this->assertDatabaseMissing('products', ['code' => 'OLD1']);
+        Storage::disk('public')->assertExists('products/collection/burgundy-1.jpg');
+        Storage::disk('public')->assertExists('products/collection/navy-beaded-5.jpg');
 
         $products = $this->getJson('/api/products?perPage=20')->assertOk()->json('items');
         $this->assertCount(7, $products);
@@ -43,6 +48,10 @@ class AbayaCollectionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('defaultShippingRate', 20)
             ->assertJsonPath('freeShippingOver', 0);
+
+        $this->getJson('/api/reviews')
+            ->assertOk()
+            ->assertJsonCount(8);
 
         $this->postJson('/api/orders', [
             'customer' => [
