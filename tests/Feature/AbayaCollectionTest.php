@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use Database\Seeders\AbayaCollectionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AbayaCollectionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_collection_seeder_configures_abayas_sizes_care_coupon_and_fixed_shipping(): void
+    {
+        Product::query()->create(['code' => 'OLD1', 'slug' => 'old-1', 'name_ar' => 'قديم', 'price' => 300]);
+
+        $this->seed(AbayaCollectionSeeder::class);
+
+        $this->assertDatabaseMissing('products', ['code' => 'OLD1']);
+
+        $products = $this->getJson('/api/products?perPage=20')->assertOk()->json('items');
+        $this->assertCount(7, $products);
+
+        foreach ($products as $item) {
+            $this->assertSame(100.0, (float) $item['price']);
+            $this->assertNull($item['compareAt']);
+            $this->assertSame(['52', '54', '56', '58', '60'], $item['sizes']);
+            $this->assertNotEmpty($item['care']);
+            $this->assertNotEmpty($item['images']);
+        }
+
+        $this->getJson('/api/sizes')
+            ->assertOk()
+            ->assertExactJson(['52', '54', '56', '58', '60']);
+
+        $this->postJson('/api/coupons/validate', ['code' => 'QUEEN10', 'subtotal' => 100])
+            ->assertOk()
+            ->assertJsonPath('valid', true)
+            ->assertJsonPath('discount', 10);
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('defaultShippingRate', 20)
+            ->assertJsonPath('freeShippingOver', 0);
+
+        $this->postJson('/api/orders', [
+            'customer' => [
+                'name' => 'مريم',
+                'phone' => '0501234567',
+                'city' => 'دبي',
+                'address' => 'جميرا',
+                'payment' => 'tabby',
+            ],
+            'items' => [
+                [
+                    'id' => $products[0]['id'],
+                    'color' => ['key' => $products[0]['colors'][0]['key']],
+                    'size' => '54',
+                    'qty' => 1,
+                ],
+            ],
+            'couponCode' => 'QUEEN10',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('total', 110);
+    }
+}

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Setting;
+
+/**
+ * The public `store` setting served to the storefront by GET /api/settings.
+ *
+ * Everything here is public: never put secrets (gateway keys) in it.
+ */
+class StoreSettings
+{
+    public const KEY = 'store';
+
+    /**
+     * @var list<string>
+     */
+    public const PAYMENT_METHODS = ['card', 'apple', 'tabby', 'tamara', 'cod'];
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function defaults(): array
+    {
+        return [
+            'name' => 'كوين سهيلة',
+            'nameEn' => 'QUEEN SOUHAILA',
+            'tagline' => 'ABAYA',
+            'logo' => null,
+            'logoTransparent' => null,
+            'currency' => 'د.إ',
+            'freeShippingOver' => 500,
+            'defaultShippingRate' => 35,
+            'whatsapp' => '966500000000',
+            'email' => 'info@queensouhaila.com',
+            'phone' => '+966 50 000 0000',
+            'announcements' => [],
+            'social' => ['instagram' => '', 'tiktok' => '', 'snapchat' => ''],
+            'paymentMethods' => self::PAYMENT_METHODS,
+        ];
+    }
+
+    /**
+     * Stored values over the defaults, so keys added later always exist.
+     *
+     * @return array<string, mixed>
+     */
+    public static function get(): array
+    {
+        $stored = Setting::getValue(self::KEY, []);
+
+        return array_replace(static::defaults(), is_array($stored) ? $stored : []);
+    }
+
+    /**
+     * Merges into the stored value, keeping any keys the panel does not manage.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function save(array $values): void
+    {
+        $stored = Setting::getValue(self::KEY, []);
+
+        Setting::query()->updateOrCreate(
+            ['key' => self::KEY],
+            ['value' => array_replace(is_array($stored) ? $stored : [], $values)],
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function enabledPaymentMethods(): array
+    {
+        $methods = static::get()['paymentMethods'] ?? self::PAYMENT_METHODS;
+
+        return array_values(array_intersect(self::PAYMENT_METHODS, is_array($methods) ? $methods : []));
+    }
+}

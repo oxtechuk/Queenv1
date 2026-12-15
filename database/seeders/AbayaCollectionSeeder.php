@@ -1,0 +1,363 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Category;
+use App\Models\Color;
+use App\Models\Coupon;
+use App\Models\Fabric;
+use App\Models\Product;
+use App\Models\ShippingCity;
+use App\Models\Size;
+use App\Services\ProductVariantGenerator;
+use App\Services\StoreSettings;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+class AbayaCollectionSeeder extends Seeder
+{
+    /**
+     * @return list<string>
+     */
+    public static function abayaSizes(): array
+    {
+        return ['52', '54', '56', '58', '60'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function abayaCareAr(): array
+    {
+        return [
+            'غسيل يدوي لطيف بماء بارد أو فاتر (لا يتجاوز 30 درجة مئوية)',
+            'استخدام شامبو مخصص للعبايات والابتعاد تماماً عن المبيّضات والكلور',
+            'عدم العصر بقوة أو استخدام المجفف الحراري (النشافة)',
+            'تُعلّق على علاقة مبطنة وتُجفف في الظل بعيداً عن أشعة الشمس المباشرة',
+            'كيّ بالبخار أو على درجة حرارة منخفضة من الجهة الداخلية للحفاظ على الخامة والتطريز',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function abayaCareEn(): array
+    {
+        return [
+            'Gentle hand wash in cold or lukewarm water (max 30°C)',
+            'Use mild abaya detergent; do not bleach or use chlorine',
+            'Do not wring harshly or tumble dry',
+            'Hang dry on a padded hanger in the shade away from direct sunlight',
+            'Steam or iron inside out on low heat to protect fabric and embroidery',
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function products(): array
+    {
+        return [
+            [
+                'code' => 'QS301',
+                'slug' => 'burgundy-jacquard-abaya',
+                'name_ar' => 'عباية عنابية جاكار بنقشة كلاسيكية',
+                'name_en' => 'Burgundy Textured Jacquard Abaya',
+                'description' => 'عباية مفتوحة أنيقة من قماش الجاكار العنابي الفاخر بنقشة ناعمة بارزة، مزينة بشريط حريري متناغم على الأطراف والأكمام، مع فستان داخلي وشيلة مطابقة.',
+                'description_en' => 'Elegant open burgundy jacquard abaya with textured weave, tonal piping along the front and cuffs, matching inner dress and shayla.',
+                'color' => 'maroon',
+                'fabric' => 'كريب جاكار',
+                'categories' => ['abayas', 'open', 'new', 'best-sellers', 'occasions'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'burgundy-1.jpg', 'type' => 'front'],
+                    ['file' => 'burgundy-2.jpg', 'type' => 'other'],
+                    ['file' => 'burgundy-3.jpg', 'type' => 'other'],
+                    ['file' => 'burgundy-4.jpg', 'type' => 'detail'],
+                    ['file' => 'burgundy-5.jpg', 'type' => 'back'],
+                ],
+            ],
+            [
+                'code' => 'QS302',
+                'slug' => 'grey-gold-silk-abaya',
+                'name_ar' => 'عباية رمادية حريرية بلمسة ذهبية',
+                'name_en' => 'Grey & Gold Silk Jacquard Abaya',
+                'description' => 'عباية راقية بلون رمادي لؤلؤي مزدانة بنقوش ذهبية ناعمة، مع زر أمامي مغلف وشيلة شيفون متناسقة تمنحك إطلالة مشرقة للمناسبات والاستقبال.',
+                'description_en' => 'Pearl-grey silk jacquard abaya accented with metallic gold motifs, covered front button and matching chiffon shayla.',
+                'color' => 'grey',
+                'fabric' => 'حرير',
+                'categories' => ['abayas', 'new', 'best-sellers', 'occasions'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'grey-gold-1.jpg', 'type' => 'front'],
+                    ['file' => 'grey-gold-2.jpg', 'type' => 'other'],
+                    ['file' => 'grey-gold-3.jpg', 'type' => 'other'],
+                    ['file' => 'grey-gold-4.jpg', 'type' => 'detail'],
+                ],
+            ],
+            [
+                'code' => 'QS303',
+                'slug' => 'mocha-floral-velvet-abaya',
+                'name_ar' => 'عباية موكا مشجرة بحواف مخمل أسود',
+                'name_en' => 'Mocha Floral Abaya with Black Velvet Trim',
+                'description' => 'عباية دافئة بلون موكا ممزوج بنقشة زهور سوداء ناعمة، مع أساور وحواف أمامية من المخمل الأسود الفاخر وشيلة سوداء مطابقة.',
+                'description_en' => 'Warm mocha floral abaya finished with plush black velvet cuffs and front trim, paired with a matching black shayla.',
+                'color' => 'mocha',
+                'fabric' => 'مخمل',
+                'categories' => ['abayas', 'open', 'new', 'daily', 'best-sellers'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'mocha-velvet-1.jpg', 'type' => 'front'],
+                    ['file' => 'mocha-velvet-2.jpg', 'type' => 'other'],
+                    ['file' => 'mocha-velvet-3.jpg', 'type' => 'other'],
+                    ['file' => 'mocha-velvet-4.jpg', 'type' => 'other'],
+                    ['file' => 'mocha-velvet-5.jpg', 'type' => 'other'],
+                    ['file' => 'mocha-velvet-6.jpg', 'type' => 'detail'],
+                    ['file' => 'mocha-velvet-7.jpg', 'type' => 'back'],
+                ],
+            ],
+            [
+                'code' => 'QS304',
+                'slug' => 'cream-lace-open-abaya',
+                'name_ar' => 'عباية كريمية مطرزة بدانتيل مقصوص ليزر',
+                'name_en' => 'Ivory Cream Lace-Trimmed Open Abaya',
+                'description' => 'عباية مفتوحة بلون كريمي عاجي ناعم، مزينة بتطريز دانتيل مفرغ على الأكمام الواسعة والجوانب بلمسة أنثوية مثالية للأعياد والمناسبات.',
+                'description_en' => 'Soft ivory cream open abaya adorned with scalloped cutwork lace embroidery along the wide sleeves and side panels.',
+                'color' => 'cream',
+                'fabric' => 'كريب',
+                'categories' => ['abayas', 'open', 'embroidered', 'occasions', 'new'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'cream-lace-1.jpg', 'type' => 'front'],
+                    ['file' => 'cream-lace-2.jpg', 'type' => 'other'],
+                    ['file' => 'cream-lace-3.jpg', 'type' => 'other'],
+                    ['file' => 'cream-lace-4.jpg', 'type' => 'other'],
+                    ['file' => 'cream-lace-5.jpg', 'type' => 'detail'],
+                ],
+            ],
+            [
+                'code' => 'QS305',
+                'slug' => 'mauve-gold-silk-abaya',
+                'name_ar' => 'عباية موف حريرية بنقشة ذهبية',
+                'name_en' => 'Mauve & Gold Silk Jacquard Abaya',
+                'description' => 'عباية حريرية بلون موف هادئ ممزوج بنقشات ذهبية فاخرة، مع زر أمامي أنيق وشيلة شيفون بنفس الدرجة لإطلالة ناعمة.',
+                'description_en' => 'Dusty mauve silk jacquard abaya with gold botanical detailing, covered button closure and matching chiffon shayla.',
+                'color' => 'plum',
+                'fabric' => 'حرير',
+                'categories' => ['abayas', 'new', 'occasions'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'mauve-gold-1.jpg', 'type' => 'front'],
+                ],
+            ],
+            [
+                'code' => 'QS306',
+                'slug' => 'black-velvet-floral-abaya',
+                'name_ar' => 'عباية مخمل أسود وتول مشجر بتحديد أبيض',
+                'name_en' => 'Black Velvet & Floral Organza Panel Abaya',
+                'description' => 'عباية فاخرة تجمع بين المخمل الأسود وتول الزهور الناعم من الجانبين والخلف، مع تحديد أبيض رفيع يبرز جمال القصّة الواسعة.',
+                'description_en' => 'Statement black velvet abaya featuring sheer floral organza panels and crisp white piping along the front and back seams.',
+                'color' => 'black',
+                'fabric' => 'مخمل',
+                'categories' => ['abayas', 'open', 'embroidered', 'occasions', 'best-sellers'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'black-velvet-1.jpg', 'type' => 'front'],
+                    ['file' => 'black-velvet-2.jpg', 'type' => 'other'],
+                    ['file' => 'black-velvet-3.jpg', 'type' => 'other'],
+                    ['file' => 'black-velvet-4.jpg', 'type' => 'other'],
+                    ['file' => 'black-velvet-5.jpg', 'type' => 'back'],
+                ],
+            ],
+            [
+                'code' => 'QS307',
+                'slug' => 'black-navy-beaded-abaya',
+                'name_ar' => 'عباية سوداء فاخرة بتطريز ورود كحلي وخرز',
+                'name_en' => 'Black Crepe Abaya with Navy Beaded Floral Back',
+                'description' => 'عباية سوداء انسيابية من الكريب الناعم مع ظهر وجوانب من التول المطرز بورود كحلية بارزة وخرز لامع، لإطلالة سهرة ملكية.',
+                'description_en' => 'Fluid black crepe abaya featuring a richly beaded navy floral tulle back and side panels for evening elegance.',
+                'color' => 'black',
+                'fabric' => 'تول',
+                'categories' => ['abayas', 'embroidered', 'occasions', 'new', 'best-sellers'],
+                'has_trim' => true,
+                'is_new' => true,
+                'images' => [
+                    ['file' => 'navy-beaded-1.jpg', 'type' => 'front'],
+                    ['file' => 'navy-beaded-2.jpg', 'type' => 'detail'],
+                    ['file' => 'navy-beaded-3.jpg', 'type' => 'other'],
+                    ['file' => 'navy-beaded-4.jpg', 'type' => 'back'],
+                    ['file' => 'navy-beaded-5.jpg', 'type' => 'other'],
+                ],
+            ],
+        ];
+    }
+
+    public function run(ProductVariantGenerator $variants): void
+    {
+        DB::transaction(function () use ($variants): void {
+            $colors = [
+                'black' => ['name_ar' => 'أسود', 'name_en' => 'Black', 'hex' => '#141414'],
+                'maroon' => ['name_ar' => 'عنابي', 'name_en' => 'Burgundy', 'hex' => '#6B1420'],
+                'mocha' => ['name_ar' => 'موكا', 'name_en' => 'Mocha', 'hex' => '#7A6650'],
+                'grey' => ['name_ar' => 'رمادي', 'name_en' => 'Grey', 'hex' => '#6E6E6E'],
+                'cream' => ['name_ar' => 'كريمي', 'name_en' => 'Cream', 'hex' => '#EFE6D8'],
+                'plum' => ['name_ar' => 'موف', 'name_en' => 'Mauve', 'hex' => '#7D5B6E'],
+            ];
+
+            $colorMap = [];
+            foreach ($colors as $key => $c) {
+                $colorMap[$key] = Color::query()->updateOrCreate(
+                    ['key' => $key],
+                    [...$c, 'sort_order' => (int) (Color::query()->where('key', $key)->value('sort_order') ?: Color::query()->max('sort_order') + 1)]
+                );
+            }
+
+            $categories = [
+                'new' => ['name_ar' => 'وصل حديثاً', 'name_en' => 'New In', 'color_key' => 'maroon'],
+                'best-sellers' => ['name_ar' => 'الأكثر مبيعاً', 'name_en' => 'Best Sellers', 'color_key' => 'black'],
+                'abayas' => ['name_ar' => 'العباءات', 'name_en' => 'Abayas', 'color_key' => 'mocha'],
+                'embroidered' => ['name_ar' => 'عبايات مطرزة', 'name_en' => 'Embroidered Abayas', 'color_key' => 'cream'],
+                'open' => ['name_ar' => 'عبايات مفتوحة', 'name_en' => 'Open Abayas', 'color_key' => 'plum'],
+                'occasions' => ['name_ar' => 'عبايات مناسبات', 'name_en' => 'Occasion Abayas', 'color_key' => 'maroon'],
+                'daily' => ['name_ar' => 'عبايات يومية', 'name_en' => 'Everyday Abayas', 'color_key' => 'grey'],
+            ];
+
+            foreach ($categories as $slug => $cat) {
+                Category::query()->firstOrCreate(
+                    ['slug' => $slug],
+                    [
+                        ...$cat,
+                        'sort_order' => (int) Category::query()->max('sort_order') + 1,
+                        'show_in_menu' => true,
+                        'is_active' => true,
+                    ]
+                );
+            }
+
+            // Remove existing store products cleanly (keeping any referenced by historical orders archived/soft-deleted).
+            $newCodes = array_column(self::products(), 'code');
+            Product::withTrashed()->whereNotIn('code', $newCodes)->get()->each(function (Product $existing): void {
+                if ($existing->orderItems()->exists()) {
+                    $existing->update(['status' => 'archived']);
+                    $existing->delete();
+                } else {
+                    $existing->images()->delete();
+                    $existing->variants()->delete();
+                    $existing->categories()->detach();
+                    $existing->forceDelete();
+                }
+            });
+
+            // Configure abaya sizes 52 to 60.
+            $sizeIds = [];
+            foreach (self::abayaSizes() as $index => $label) {
+                $size = Size::query()->updateOrCreate(
+                    ['label' => $label],
+                    ['sort_order' => $index + 1]
+                );
+                $sizeIds[] = $size->id;
+            }
+            Size::query()
+                ->whereNotIn('label', self::abayaSizes())
+                ->whereDoesntHave('variants')
+                ->delete();
+
+            $careAr = self::abayaCareAr();
+            $careEn = self::abayaCareEn();
+
+            foreach (self::products() as $idx => $data) {
+                $fabric = Fabric::query()->firstOrCreate(['name_ar' => $data['fabric']]);
+                $color = $colorMap[$data['color']];
+
+                $product = Product::withTrashed()->updateOrCreate(
+                    ['code' => $data['code']],
+                    [
+                        'slug' => $data['slug'],
+                        'name_ar' => $data['name_ar'],
+                        'name_en' => $data['name_en'],
+                        'description' => $data['description'],
+                        'description_en' => $data['description_en'],
+                        'care' => $careAr,
+                        'care_en' => $careEn,
+                        'kind' => 'abaya',
+                        'fabric_id' => $fabric->id,
+                        'price' => 100,
+                        'compare_at_price' => null,
+                        'sale_price' => null,
+                        'sale_starts_at' => null,
+                        'sale_ends_at' => null,
+                        'has_trim' => $data['has_trim'],
+                        'is_new' => $data['is_new'],
+                        'featured_order' => $idx + 1,
+                        'status' => 'active',
+                        'deleted_at' => null,
+                    ]
+                );
+
+                $product->categories()->sync(
+                    Category::query()->whereIn('slug', $data['categories'])->pluck('id')
+                );
+
+                // Reset variants to sizes 52..60 only.
+                $product->variants()->whereNotIn('size_id', $sizeIds)->delete();
+                $variants->generate($product, [$color->id], $sizeIds, 10);
+
+                $product->images()->delete();
+                foreach ($data['images'] as $sort => $img) {
+                    $product->images()->create([
+                        'path' => 'products/collection/'.$img['file'],
+                        'color_id' => $color->id,
+                        'type' => $img['type'],
+                        'alt' => $data['name_ar'],
+                        'sort_order' => $sort,
+                    ]);
+                }
+            }
+
+            // 10% discount coupon: QUEEN10 (no minimum subtotal so it works on 100 AED orders).
+            Coupon::query()->updateOrCreate(
+                ['code' => 'QUEEN10'],
+                [
+                    'type' => 'percent',
+                    'value' => 10,
+                    'min_subtotal' => null,
+                    'max_discount' => null,
+                    'max_uses' => null,
+                    'per_customer_limit' => null,
+                    'first_order_only' => false,
+                    'applies_to' => 'all',
+                    'starts_at' => null,
+                    'ends_at' => null,
+                    'is_active' => true,
+                ]
+            );
+
+            // Fixed 20 AED shipping across all UAE regions and store settings.
+            foreach (ShippingCity::uaeDefaults() as $city) {
+                ShippingCity::query()->updateOrCreate(
+                    ['name_ar' => $city['name_ar']],
+                    [...$city, 'rate' => 20.0, 'free_over' => 0.0, 'is_active' => true]
+                );
+            }
+            ShippingCity::query()->where('is_active', true)->update(['rate' => 20.0, 'free_over' => 0.0]);
+
+            StoreSettings::save([
+                'currency' => 'د.إ',
+                'defaultShippingRate' => 20,
+                'freeShippingOver' => 0,
+                'announcements' => [
+                    'شحن ثابت لجميع إمارات الدولة بـ 20 د.إ',
+                    'خصم 10% على جميع العبايات بكود QUEEN10',
+                    'جميع العبايات بسعر 100 د.إ لفترة محدودة — مقاسات من 52 إلى 60',
+                ],
+                'paymentMethods' => StoreSettings::PAYMENT_METHODS,
+            ]);
+        });
+    }
+}

@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\ManageStore;
+use App\Models\Color;
+use App\Models\Product;
+use App\Models\Setting;
+use App\Models\Size;
+use App\Models\User;
+use App\Services\StoreSettings;
+use Database\Seeders\DemoSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class StoreSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_saving_settings_keeps_keys_the_panel_does_not_manage(): void
+    {
+        Setting::query()->create(['key' => 'store', 'value' => ['name' => 'قديم', 'legacyFlag' => true]]);
+        $this->actingAs(User::factory()->staff()->create());
+
+        Livewire::test(ManageStore::class)
+            ->fillForm([
+                'name' => 'كوين سهيلة',
+                'currency' => 'د.إ',
+                'whatsapp' => '966512345678',
+                'announcements' => ['شحن مجاني فوق 500'],
+                'defaultShippingRate' => 30,
+                'freeShippingOver' => 600,
+                'paymentMethods' => ['card', 'cod'],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $stored = Setting::getValue('store');
+
+        $this->assertSame('كوين سهيلة', $stored['name']);
+        $this->assertTrue($stored['legacyFlag']);
+        $this->assertSame(['شحن مجاني فوق 500'], $stored['announcements']);
+        $this->assertEquals(600, $stored['freeShippingOver']);
+        $this->assertSame(['card', 'cod'], $stored['paymentMethods']);
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('freeShippingOver', 600)
+            ->assertJsonPath('paymentMethods', ['card', 'cod']);
+    }
+
+    public function test_at_least_one_payment_method_is_required(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+
+        Livewire::test(ManageStore::class)
+            ->fillForm(['paymentMethods' => []])
+            ->call('save')
+            ->assertHasFormErrors(['paymentMethods']);
+    }
+
+    public function test_checkout_rejects_a_disabled_payment_method(): void
+    {
+        StoreSettings::save(['paymentMethods' => ['card']]);
+        $product = Product::query()->create(['code' => 'A1', 'slug' => 'a1', 'name_ar' => 'عباية', 'price' => 300]);
+        $product->variants()->create([
+            'color_id' => Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#000000'])->id,
+            'size_id' => Size::query()->create(['label' => 'M'])->id,
+            'sku' => 'A1-B-M',
+            'stock' => 5,
+        ]);
+
+        $this->postJson('/api/orders', [
+            'customer' => ['name' => 'سارة', 'phone' => '0501234567', 'city' => 'الرياض', 'address' => 'حي النرجس', 'payment' => 'cod'],
+            'items' => [['id' => $product->id, 'color' => 'black', 'size' => 'M', 'qty' => 1]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('customer.payment');
+    }
+
+    public function test_view_only_staff_see_settings_but_cannot_save(): void
+    {
+        $role = Role::create(['name' => 'viewer', 'guard_name' => 'web']);
+        $role->givePermissionTo('settings.view');
+        $this->actingAs(User::factory()->staff('viewer')->create());
+
+        $this->get(ManageStore::getUrl())->assertOk();
+
+        Livewire::test(ManageStore::class)
+            ->call('save')
+            ->assertForbidden();
+    }
+
+    public function test_raw_settings_screen_is_for_super_admins_only(): void
+    {
+        $this->actingAs(User::factory()->staff('store_manager')->create());
+        $this->get('/admin/settings')->assertForbidden();
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->get('/admin/settings')->assertOk();
+    }
+
+    public function test_demo_seeder_admin_can_enter_the_panel(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $admin = User::query()->where('email', 'admin@queensouhaila.com')->firstOrFail();
+
+        $this->assertTrue($admin->canAccessPanel(Filament::getPanel('admin')));
+    }
+
+    public function test_header_logos_can_be_uploaded_and_exposed_in_settings_api(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->staff()->create());
+
+        Livewire::test(ManageStore::class)
+            ->fillForm([
+                'name' => 'كوين سهيلة',
+                'currency' => 'د.إ',
+                'logo' => UploadedFile::fake()->image('logo.png'),
+                'logoTransparent' => UploadedFile::fake()->image('logo-light.png'),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $stored = Setting::getValue('store');
+        $this->assertNotEmpty($stored['logo']);
+        $this->assertNotEmpty($stored['logoTransparent']);
+        Storage::disk('public')->assertExists($stored['logo']);
+        Storage::disk('public')->assertExists($stored['logoTransparent']);
+
+        $response = $this->getJson('/api/settings')->assertOk();
+        $this->assertStringContainsString('/storage/', (string) $response->json('logo'));
+        $this->assertStringContainsString('/storage/', (string) $response->json('logoTransparent'));
+    }
+}

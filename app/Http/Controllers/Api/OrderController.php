@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreOrderRequest;
+use App\Models\Order;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class OrderController extends Controller
+{
+    public function store(StoreOrderRequest $request, OrderService $orders, PaymentService $payments): JsonResponse
+    {
+        $order = $orders->create($request->validated(), $request->user('sanctum'));
+        $paymentUrl = null;
+
+        if ($order->payment_method !== 'cod') {
+            $session = $payments->initiate($order);
+            $paymentUrl = $session['paymentUrl'];
+        }
+
+        return response()->json([
+            'id' => $order->number,
+            'status' => $order->status,
+            'total' => (float) $order->total,
+            'paymentUrl' => $paymentUrl,
+        ], 201);
+    }
+
+    public function pay(Request $request, string $number, PaymentService $payments): JsonResponse
+    {
+        $order = Order::query()->where('number', $number)->firstOrFail();
+
+        if ($order->payment_status === 'paid') {
+            return response()->json(['message' => 'الطلب مدفوع بالفعل'], 422);
+        }
+
+        $session = $payments->initiate($order);
+
+        return response()->json([
+            'redirectUrl' => $session['paymentUrl'],
+            'gatewayRef' => $session['gatewayRef'],
+        ]);
+    }
+
+    public function status(string $number): JsonResponse
+    {
+        $order = Order::query()->where('number', $number)->firstOrFail();
+
+        return response()->json([
+            'id' => $order->number,
+            'status' => $order->status,
+            'paymentStatus' => $order->payment_status,
+            'paymentMethod' => $order->payment_method,
+            'total' => (float) $order->total,
+            'currency' => $order->currency,
+        ]);
+    }
+}
