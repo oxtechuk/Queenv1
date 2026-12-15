@@ -378,6 +378,7 @@ h1, h2, h3, h4 { line-height: 1.35; margin: 0 0 .5em; }
 .footer-col-toggle svg { display: none; transition: transform .25s ease; }
 .footer-col-body { display: flex; flex-direction: column; gap: 8px; font-size: .92rem; }
 .footer-grid a:hover { color: var(--gold-light); }
+.footer-logo-img { max-height: 54px; width: auto; max-width: 190px; object-fit: contain; margin-bottom: 6px; display: block; }
 .footer-name { font-family: var(--serif); font-size: 1.4rem; letter-spacing: .08em; color: var(--cream); margin: 6px 0 0; }
 .socials { display: flex; gap: 8px; margin-top: 12px; }
 .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(216, 191, 143, .4); display: grid; place-items: center; color: var(--gold-light); transition: .2s; }

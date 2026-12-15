@@ -19,6 +19,9 @@ class SettingsController extends Controller
         $settings = StoreSettings::get();
         $settings['logo'] = Banner::resolveUrl($settings['logo'] ?? null);
         $settings['logoTransparent'] = Banner::resolveUrl($settings['logoTransparent'] ?? null);
+        $settings['logoFooter'] = Banner::resolveUrl($settings['logoFooter'] ?? null);
+        $settings['logoAdminSidebar'] = Banner::resolveUrl($settings['logoAdminSidebar'] ?? null);
+        $settings['logoAdminLogin'] = Banner::resolveUrl($settings['logoAdminLogin'] ?? null);
 
         return response()->json($settings);
     }

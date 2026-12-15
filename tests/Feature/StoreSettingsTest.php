@@ -123,18 +123,32 @@ class StoreSettingsTest extends TestCase
                 'currency' => 'د.إ',
                 'logo' => UploadedFile::fake()->image('logo.png'),
                 'logoTransparent' => UploadedFile::fake()->image('logo-light.png'),
+                'logoFooter' => UploadedFile::fake()->image('logo-footer.png'),
+                'logoAdminSidebar' => UploadedFile::fake()->image('logo-sidebar.png'),
+                'logoAdminLogin' => UploadedFile::fake()->image('logo-login.png'),
             ])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $stored = Setting::getValue('store');
-        $this->assertNotEmpty($stored['logo']);
-        $this->assertNotEmpty($stored['logoTransparent']);
-        Storage::disk('public')->assertExists($stored['logo']);
-        Storage::disk('public')->assertExists($stored['logoTransparent']);
+        foreach (['logo', 'logoTransparent', 'logoFooter', 'logoAdminSidebar', 'logoAdminLogin'] as $key) {
+            $this->assertNotEmpty($stored[$key], "Missing stored {$key}");
+            Storage::disk('public')->assertExists($stored[$key]);
+        }
 
         $response = $this->getJson('/api/settings')->assertOk();
-        $this->assertStringContainsString('/storage/', (string) $response->json('logo'));
-        $this->assertStringContainsString('/storage/', (string) $response->json('logoTransparent'));
+        foreach (['logo', 'logoTransparent', 'logoFooter', 'logoAdminSidebar', 'logoAdminLogin'] as $key) {
+            $this->assertStringContainsString('/storage/', (string) $response->json($key));
+        }
+
+        $this->get('/lunchlab')
+            ->assertOk()
+            ->assertSee($stored['logoAdminSidebar']);
+
+        auth()->logout();
+
+        $this->get('/lunchlab/login')
+            ->assertOk()
+            ->assertSee($stored['logoAdminLogin']);
     }
 }

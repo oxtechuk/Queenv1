@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -80,6 +81,18 @@ class ManageStore extends Page
         return __("admin.store_settings.fields.{$key}");
     }
 
+    protected static function logoUpload(string $field, string $key): FileUpload
+    {
+        return FileUpload::make($field)
+            ->label(static::label($key))
+            ->helperText(static::label("{$key}_hint"))
+            ->image()
+            ->imageEditor()
+            ->maxSize(4096)
+            ->disk('public')
+            ->directory('branding');
+    }
+
     public function form(Schema $schema): Schema
     {
         $currency = __('admin.common.currency');
@@ -100,24 +113,16 @@ class ManageStore extends Page
                                     TextInput::make('tagline')->label(static::label('tagline'))->maxLength(100),
                                     TextInput::make('currency')->label(static::label('currency'))->required()->maxLength(16),
                                 ]),
-                                Grid::make(2)->schema([
-                                    FileUpload::make('logo')
-                                        ->label(static::label('logo'))
-                                        ->helperText(static::label('logo_hint'))
-                                        ->image()
-                                        ->imageEditor()
-                                        ->maxSize(4096)
-                                        ->disk('public')
-                                        ->directory('branding'),
-                                    FileUpload::make('logoTransparent')
-                                        ->label(static::label('logo_transparent'))
-                                        ->helperText(static::label('logo_transparent_hint'))
-                                        ->image()
-                                        ->imageEditor()
-                                        ->maxSize(4096)
-                                        ->disk('public')
-                                        ->directory('branding'),
-                                ]),
+                                Section::make(__('admin.store_settings.sections.logos'))
+                                    ->icon(Heroicon::OutlinedPhoto)
+                                    ->columns(2)
+                                    ->schema([
+                                        static::logoUpload('logo', 'logo'),
+                                        static::logoUpload('logoTransparent', 'logo_transparent'),
+                                        static::logoUpload('logoFooter', 'logo_footer'),
+                                        static::logoUpload('logoAdminSidebar', 'logo_admin_sidebar'),
+                                        static::logoUpload('logoAdminLogin', 'logo_admin_login'),
+                                    ]),
                             ]),
                         Tab::make(__('admin.store_settings.tabs.contact'))
                             ->icon(Heroicon::OutlinedPhone)
@@ -221,6 +226,9 @@ class ManageStore extends Page
             'tagline' => $state['tagline'] ?? null,
             'logo' => $state['logo'] ?? null,
             'logoTransparent' => $state['logoTransparent'] ?? null,
+            'logoFooter' => $state['logoFooter'] ?? null,
+            'logoAdminSidebar' => $state['logoAdminSidebar'] ?? null,
+            'logoAdminLogin' => $state['logoAdminLogin'] ?? null,
             'currency' => $state['currency'],
             'email' => $state['email'] ?? null,
             'phone' => $state['phone'] ?? null,

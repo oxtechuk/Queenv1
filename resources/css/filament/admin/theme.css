@@ -367,6 +367,11 @@ html:lang(en) .fi-header-heading {
     height: 3.6rem;
 }
 
+.fi-simple-header .qs-brand__img {
+    max-height: 4.5rem;
+    max-width: 15rem;
+}
+
 .fi-simple-header .qs-brand__text {
     align-items: center;
 }

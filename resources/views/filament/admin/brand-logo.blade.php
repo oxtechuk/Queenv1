@@ -1,6 +1,10 @@
 @php
     $settings = \App\Services\StoreSettings::get();
-    $logo = \App\Models\Banner::resolveUrl($settings['logo'] ?? null);
+    $isAuthRoute = request()->routeIs('filament.admin.auth.*');
+    $rawLogo = $isAuthRoute
+        ? ($settings['logoAdminLogin'] ?? $settings['logo'] ?? null)
+        : ($settings['logoAdminSidebar'] ?? $settings['logo'] ?? null);
+    $logo = \App\Models\Banner::resolveUrl($rawLogo);
     $nameEn = $settings['nameEn'] ?? 'QUEEN SOUHAILA';
     $tagline = $settings['tagline'] ?? 'ABAYA';
 @endphp

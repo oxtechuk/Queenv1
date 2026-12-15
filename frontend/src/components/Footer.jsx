@@ -46,6 +46,7 @@ export default function Footer() {
 
   const whatsappHref = waUrl(whatsapp);
   const instagramHref = social.instagram || STORE.instagram;
+  const footerLogo = settings?.logoFooter || settings?.logo;
 
   const toggle = (key) => setOpenCol((cur) => (cur === key ? null : key));
 
@@ -53,7 +54,11 @@ export default function Footer() {
     <footer className="footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <Monogram size={46} color="var(--gold)" />
+          {footerLogo ? (
+            <img src={footerLogo} alt={settings?.name || STORE.name} className="footer-logo-img" />
+          ) : (
+            <Monogram size={46} color="var(--gold)" />
+          )}
           <p className="footer-name">QUEEN SOUHAILA</p>
           <p className="footer-tagline">عبايات خليجية فاخرة، مصممة لتليق بجمالك في كل مناسبة.</p>
           <div className="socials">
