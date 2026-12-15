@@ -4,7 +4,8 @@ import AbayaArt from './AbayaArt';
 import ProductCard from './ProductCard';
 import Stars from './Stars';
 import { IconChevron, IconTruck, IconShield, IconReturn, IconStar } from './Icons';
-import { getBanners } from '../api';
+import { getBanners, getReels } from '../api';
+import { discountPercent, formatPrice } from '../config';
 import { useShop } from '../context/ShopContext';
 
 const DEFAULT_SLIDES = [
@@ -601,6 +602,233 @@ export function SplitBanner() {
           ونهتم بأدق تفاصيل التطريز لنقدم لكِ قطعاً تليق بجمالك وتدوم معك.
         </p>
         <Link to="/about" className="btn btn-outline">اكتشفي قصتنا</Link>
+      </div>
+    </section>
+  );
+}
+
+function circularOffset(index, active, length) {
+  if (length <= 1) return 0;
+  let diff = index - active;
+  const half = length / 2;
+  if (diff > half) diff -= length;
+  if (diff < -half) diff += length;
+  if (length === 2 && diff === -1) return 1;
+  return diff;
+}
+
+export function VideoReels({ fallbackProducts = [] }) {
+  const [reels, setReels] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [active, setActive] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const videoRef = useRef(null);
+  const iframeRef = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    getReels()
+      .then((list) => {
+        if (alive && Array.isArray(list)) setReels(list);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const items = reels.length
+    ? reels
+    : (loaded ? fallbackProducts : []).slice(0, 7).map((p) => ({
+        id: `p-${p.id}`,
+        title: p.name,
+        sourceType: 'image',
+        videoUrl: null,
+        embedUrl: null,
+        poster: p.images?.[0]?.url || null,
+        product: {
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          price: p.price,
+          compareAt: p.compareAt,
+          image: p.images?.[0]?.url || null,
+          kind: p.kind,
+          trim: p.trim,
+          color: p.colors?.[0] || null,
+        },
+      }));
+
+  const safeActive = items.length ? active % items.length : 0;
+  const current = items[safeActive];
+  const go = (delta) => setActive((prev) => (prev + delta + items.length) % items.length);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.defaultMuted = true;
+    el.muted = muted;
+    el.play().catch(() => {});
+  }, [safeActive, current?.videoUrl, muted]);
+
+  if (!items.length) return null;
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (videoRef.current) {
+      videoRef.current.muted = nextMuted;
+      videoRef.current.play().catch(() => {});
+    }
+    if (iframeRef.current && current?.sourceType === 'youtube') {
+      iframeRef.current.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: nextMuted ? 'mute' : 'unMute', args: '' }),
+        '*'
+      );
+    }
+  };
+
+  const product = current?.product;
+  const off = product ? discountPercent(product.price, product.compareAt) : 0;
+
+  return (
+    <section className="reels-section" aria-label="فيديوهات العرض">
+      <div className="container">
+        <div className="reels-stage">
+          {items.length > 1 && (
+            <button
+              type="button"
+              className="reels-arrow prev"
+              onClick={() => go(-1)}
+              aria-label="الفيديو السابق"
+            >
+              <IconChevron dir="right" />
+            </button>
+          )}
+
+          <div className="reels-track">
+            {items.map((item, idx) => {
+              const offset = circularOffset(idx, safeActive, items.length);
+              if (Math.abs(offset) > 2) return null;
+              const isCenter = offset === 0;
+              const thumb = item.poster || item.product?.image;
+              const embedSrc = item.embedUrl;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`reel-card ${isCenter ? 'is-center' : ''}`}
+                  data-pos={offset}
+                  onClick={!isCenter ? () => setActive(idx) : undefined}
+                  role={!isCenter ? 'button' : undefined}
+                  tabIndex={!isCenter ? 0 : undefined}
+                  onKeyDown={!isCenter ? (e) => (e.key === 'Enter' || e.key === ' ') && setActive(idx) : undefined}
+                  aria-label={!isCenter ? item.title || 'عرض الفيديو' : undefined}
+                >
+                  {isCenter && item.sourceType === 'file' && item.videoUrl ? (
+                    <>
+                      <video
+                        ref={(el) => {
+                          videoRef.current = el;
+                          if (el) {
+                            el.defaultMuted = true;
+                            el.muted = muted;
+                            el.play().catch(() => {});
+                          }
+                        }}
+                        key={item.videoUrl}
+                        src={item.videoUrl}
+                        poster={thumb || undefined}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="auto"
+                      />
+                      <button
+                        type="button"
+                        className="reel-mute"
+                        onClick={toggleMute}
+                        aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                        title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                      >
+                        {muted ? '🔇' : '🔊'}
+                      </button>
+                    </>
+                  ) : isCenter && (item.sourceType === 'youtube' || item.sourceType === 'instagram') && embedSrc ? (
+                    <>
+                      <iframe
+                        ref={iframeRef}
+                        key={item.id}
+                        src={embedSrc}
+                        title={item.title || 'فيديو العرض'}
+                        className={`reel-iframe is-${item.sourceType}`}
+                        allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
+                        allowFullScreen
+                      />
+                      {item.sourceType === 'youtube' && (
+                        <button
+                          type="button"
+                          className="reel-mute"
+                          onClick={toggleMute}
+                          aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                          title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                        >
+                          {muted ? '🔇' : '🔊'}
+                        </button>
+                      )}
+                    </>
+                  ) : thumb ? (
+                    <img src={thumb} alt={item.title || ''} loading="lazy" />
+                  ) : (
+                    <AbayaArt
+                      color={item.product?.color?.hex || '#141414'}
+                      trim={item.product?.trim}
+                      kind={item.product?.kind}
+                      label={item.title}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {items.length > 1 && (
+            <button
+              type="button"
+              className="reels-arrow next"
+              onClick={() => go(1)}
+              aria-label="الفيديو التالي"
+            >
+              <IconChevron dir="left" />
+            </button>
+          )}
+        </div>
+
+        {product ? (
+          <Link to={`/products/${product.slug}`} className="reel-product">
+            <div className="reel-product-info">
+              <span className="reel-product-name">{product.name}</span>
+              <div className="reel-product-prices">
+                <b className="reel-price-now">{formatPrice(product.price)}</b>
+                {off > 0 && <s className="reel-price-old">{formatPrice(product.compareAt)}</s>}
+              </div>
+              {off > 0 && <span className="reel-discount">خصم {off}%</span>}
+            </div>
+            <div className="reel-product-thumb">
+              {product.image ? (
+                <img src={product.image} alt={product.name} />
+              ) : (
+                <AbayaArt color={product.color?.hex || '#141414'} trim={product.trim} kind={product.kind} />
+              )}
+            </div>
+          </Link>
+        ) : current?.title ? (
+          <p className="reel-caption">{current.title}</p>
+        ) : null}
       </div>
     </section>
   );

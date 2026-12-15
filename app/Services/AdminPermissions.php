@@ -32,6 +32,7 @@ class AdminPermissions
         'promotions',
         'coupons',
         'banners',
+        'reels',
         'menu',
         'newsletter',
         'shipping_cities',
@@ -100,7 +101,7 @@ class AdminPermissions
                 ...$full('products', 'categories', 'colors', 'sizes', 'fabrics', 'reviews'),
             ],
             'marketing' => [
-                ...$full('promotions', 'coupons', 'banners', 'menu', 'newsletter'),
+                ...$full('promotions', 'coupons', 'banners', 'reels', 'menu', 'newsletter'),
                 'products.view', 'categories.view', 'customers.view', 'reports.view',
             ],
             'accountant' => [

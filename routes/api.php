@@ -30,6 +30,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/settings', [SettingsController::class, 'settings']);
     Route::get('/menu', [SettingsController::class, 'menu']);
     Route::get('/banners', [SettingsController::class, 'banners']);
+    Route::get('/reels', [SettingsController::class, 'reels']);
     Route::get('/colors', [SettingsController::class, 'colors']);
     Route::get('/sizes', [SettingsController::class, 'sizes']);
     Route::get('/shipping/cities', [SettingsController::class, 'cities']);

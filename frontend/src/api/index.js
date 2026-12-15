@@ -150,6 +150,11 @@ export async function getBanners() {
   ];
 }
 
+export async function getReels() {
+  if (API_URL) return http('/reels');
+  return [];
+}
+
 export async function getColors() {
   if (API_URL) return http('/colors');
   return Object.entries(COLORS).map(([key, v]) => ({ key, ...v }));

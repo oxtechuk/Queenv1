@@ -8,6 +8,7 @@ use App\Models\Color;
 use App\Models\MenuItem;
 use App\Models\ShippingCity;
 use App\Models\Size;
+use App\Models\VideoReel;
 use App\Services\StoreSettings;
 use Illuminate\Http\JsonResponse;
 
@@ -79,6 +80,55 @@ class SettingsController extends Controller
             ]);
 
         return response()->json($banners);
+    }
+
+    public function reels(): JsonResponse
+    {
+        $reels = VideoReel::query()
+            ->where('is_active', true)
+            ->with([
+                'product' => fn ($q) => $q->where('status', 'active')
+                    ->with(['primaryImage', 'variants.color']),
+            ])
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (VideoReel $reel): array {
+                $source = $reel->resolvedSource();
+                $product = $reel->product;
+                $firstColor = $product?->variants?->pluck('color')->filter()->sortBy('sort_order')->first();
+                $price = $product?->currentPrice();
+                $compareAt = $product?->isOnSale()
+                    ? (float) $product->price
+                    : ($product?->compare_at_price !== null ? (float) $product->compare_at_price : null);
+
+                return [
+                    'id' => $reel->id,
+                    'title' => $reel->title_ar ?: $reel->title_en ?: ($product?->name_ar ?? ''),
+                    'sourceType' => $source['sourceType'],
+                    'videoUrl' => $source['videoUrl'],
+                    'embedUrl' => $source['embedUrl'],
+                    'originalUrl' => $reel->video_url,
+                    'poster' => $reel->resolvedPosterUrl(),
+                    'product' => $product ? [
+                        'id' => $product->id,
+                        'slug' => $product->slug,
+                        'name' => $product->name_ar,
+                        'price' => $price,
+                        'compareAt' => $compareAt,
+                        'image' => $product->primaryImage?->url,
+                        'kind' => $product->kind,
+                        'trim' => (bool) $product->has_trim,
+                        'color' => $firstColor ? [
+                            'key' => $firstColor->key,
+                            'name' => $firstColor->name_ar,
+                            'hex' => $firstColor->hex,
+                        ] : null,
+                    ] : null,
+                ];
+            });
+
+        return response()->json($reels);
     }
 
     public function colors(): JsonResponse

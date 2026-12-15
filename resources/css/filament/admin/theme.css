@@ -79,7 +79,18 @@ html:lang(ar) .fi-sidebar-group-label {
 
 .fi-sidebar-group-btn .fi-icon,
 .fi-sidebar-group-collapse-btn .fi-icon {
-    color: color-mix(in oklab, var(--qs-accent) 70%, white);
+    color: color-mix(in oklab, var(--qs-accent) 75%, white);
+}
+
+.fi-sidebar-group-dropdown-trigger-btn {
+    color: rgb(243 237 227 / 0.85);
+    border-radius: var(--qs-radius-sm);
+}
+
+.fi-sidebar-group-dropdown-trigger-btn:hover,
+.fi-sidebar-group.fi-active .fi-sidebar-group-dropdown-trigger-btn {
+    background-color: rgb(255 255 255 / 0.09);
+    color: color-mix(in oklab, var(--qs-accent) 65%, white);
 }
 
 .fi-sidebar-item-btn {
@@ -161,6 +172,14 @@ html[dir='rtl'] .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     width: 2.6rem;
     height: 2.6rem;
     flex-shrink: 0;
+}
+
+.qs-brand__img {
+    max-height: 2.5rem;
+    width: auto;
+    max-width: 11rem;
+    object-fit: contain;
+    display: block;
 }
 
 .qs-brand__mark svg {

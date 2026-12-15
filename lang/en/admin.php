@@ -26,6 +26,7 @@ return [
         'reviews' => ['single' => 'Review', 'plural' => 'Reviews'],
         'coupons' => ['single' => 'Coupon', 'plural' => 'Coupons'],
         'banners' => ['single' => 'Banner', 'plural' => 'Banners'],
+        'reels' => ['single' => 'Video reel', 'plural' => 'Video reels'],
         'settings' => ['single' => 'Setting', 'plural' => 'Advanced settings'],
         'shipping_cities' => ['single' => 'Shipping city', 'plural' => 'Shipping & cities'],
         'promotions' => ['single' => 'Promotion', 'plural' => 'Promotions'],
@@ -143,8 +144,8 @@ return [
             'name' => 'Store name (Arabic)',
             'name_en' => 'Store name (English)',
             'tagline' => 'Tagline',
-            'logo' => 'Main logo (sticky header)',
-            'logo_hint' => 'Shown when scrolling and on inner pages (uses default logo when empty)',
+            'logo' => 'Main logo (header & admin panel)',
+            'logo_hint' => 'Shown in the admin panel, sticky header and inner pages (uses default logo when empty)',
             'logo_transparent' => 'Transparent header logo',
             'logo_transparent_hint' => 'Shown over the hero slider at the top of the home page before scrolling',
             'currency' => 'Currency symbol',
@@ -760,5 +761,35 @@ return [
     'login' => [
         'heading' => 'Welcome back',
         'subheading' => 'Sign in to manage your store',
+    ],
+
+    'reels' => [
+        'sections' => [
+            'source' => 'Video source',
+            'details' => 'Product & ordering',
+        ],
+        'fields' => [
+            'video_url' => 'Video URL (Instagram / YouTube / Direct MP4)',
+            'video_file' => 'Or upload a video file',
+            'poster_image' => 'Poster image (optional)',
+            'product_id' => 'Linked product',
+            'title_ar' => 'Title (Arabic)',
+            'title_en' => 'Title (English)',
+            'sort_order' => 'Sort order',
+            'is_active' => 'Active',
+            'source' => 'Source',
+        ],
+        'hints' => [
+            'video_url' => 'Paste an Instagram Reel/Post URL, YouTube / Shorts link, or direct MP4 URL.',
+            'video_file' => 'Uploaded MP4 / WebM video plays directly (up to 50MB).',
+            'poster_image' => 'Shown before playback or on blurred side cards.',
+            'product_id' => 'Displayed with price and discount under the active reel on the home page.',
+            'media_required' => 'Please enter a video URL or upload a video file.',
+        ],
+        'sources' => [
+            'youtube' => 'YouTube',
+            'instagram' => 'Instagram',
+            'file' => 'Direct video',
+        ],
     ],
 ];

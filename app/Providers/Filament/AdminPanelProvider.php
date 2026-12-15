@@ -5,12 +5,14 @@ namespace App\Providers\Filament;
 use App\Filament\Navigation\AdminNavigationGroup;
 use App\Http\Middleware\SetAdminLocale;
 use App\Services\AdminAppearance;
+use App\Services\StoreSettings;
 use Filament\Actions\Action;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Icons\Heroicon;
@@ -35,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
-            ->brandName('Queen Souhaila')
+            ->brandName(fn (): string => StoreSettings::get()['nameEn'] ?? 'Queen Souhaila')
             ->brandLogo(fn (): View => view('filament.admin.brand-logo'))
             ->brandLogoHeight('2.75rem')
             ->colors(fn (): array => AdminAppearance::filamentColors())
@@ -46,13 +48,20 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->sidebarCollapsibleOnDesktop()
-            ->sidebarWidth('17rem')
+            ->sidebarWidth('15rem')
             ->collapsibleNavigationGroups()
             ->maxContentWidth('full')
-            ->navigationGroups(array_map(
-                fn (AdminNavigationGroup $group): string => $group->name,
-                AdminNavigationGroup::cases(),
-            ))
+            ->navigationGroups(
+                collect(AdminNavigationGroup::cases())
+                    ->mapWithKeys(fn (AdminNavigationGroup $group): array => [
+                        $group->name => NavigationGroup::make()
+                            ->label(fn (): string => $group->getLabel())
+                            ->icon($group->getIcon())
+                            ->collapsible($group->isCollapsible())
+                            ->collapsed($group->isCollapsed()),
+                    ])
+                    ->all()
+            )
             ->userMenuItems([
                 Action::make('switchLocale')
                     ->label(fn (): string => __('admin.locale.switch_to'))

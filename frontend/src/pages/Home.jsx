@@ -3,7 +3,7 @@ import { getProducts, getReviews } from '../api';
 import { useAsync } from '../api/useAsync';
 import {
   HeroSlider, CategoryCircles, SectionTitle, ProductRow, PromoCard,
-  TrustStrip, SplitBanner, CollectionTiles, Testimonials,
+  TrustStrip, VideoReels, CollectionTiles, Testimonials,
 } from '../components/HomeSections';
 import { Newsletter } from '../components/Footer';
 
@@ -37,7 +37,7 @@ export default function Home() {
         <ProductRow products={rowItems(best)} />
       </section>
 
-      <SplitBanner />
+      <VideoReels fallbackProducts={newArrivals.data?.items?.length ? newArrivals.data.items : (best.data?.items || [])} />
 
       <section className="section">
         <SectionTitle eyebrow="تسوقي حسب المجموعة" title="استكشفي مجموعاتنا" />
