@@ -110,7 +110,18 @@ export default function Footer() {
       </div>
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <span>© {new Date().getFullYear()} Queen Souhaila Abaya. جميع الحقوق محفوظة.</span>
+          <div className="footer-copy">
+            <span>© {new Date().getFullYear()} Queen Souhaila Abaya. جميع الحقوق محفوظة.</span>
+            <span className="footer-credit">
+              تم التطوير من قِبل{' '}
+              <a href="https://launchlabstudio.ae/" target="_blank" rel="noopener noreferrer">
+                Launch Lab Studio
+              </a>
+              <a href="https://oxtech.uk/" className="sr-only" target="_blank" rel="noopener noreferrer">
+                OxTech
+              </a>
+            </span>
+          </div>
           <div className="payments" aria-label="طرق الدفع المتاحة">
             {['visa', 'mastercard', 'apple', 'tabby', 'tamara'].map((p) => (
               <PaymentBadge key={p} method={p} />

@@ -225,25 +225,41 @@ class AbayaCollectionSeeder extends Seeder
             }
 
             $categories = [
-                'new' => ['name_ar' => 'وصل حديثاً', 'name_en' => 'New In', 'color_key' => 'maroon'],
-                'best-sellers' => ['name_ar' => 'الأكثر مبيعاً', 'name_en' => 'Best Sellers', 'color_key' => 'black'],
-                'abayas' => ['name_ar' => 'العباءات', 'name_en' => 'Abayas', 'color_key' => 'mocha'],
-                'embroidered' => ['name_ar' => 'عبايات مطرزة', 'name_en' => 'Embroidered Abayas', 'color_key' => 'cream'],
-                'open' => ['name_ar' => 'عبايات مفتوحة', 'name_en' => 'Open Abayas', 'color_key' => 'plum'],
-                'occasions' => ['name_ar' => 'عبايات مناسبات', 'name_en' => 'Occasion Abayas', 'color_key' => 'maroon'],
-                'daily' => ['name_ar' => 'عبايات يومية', 'name_en' => 'Everyday Abayas', 'color_key' => 'grey'],
+                'new' => ['name_ar' => 'وصل حديثاً', 'name_en' => 'New In', 'color_key' => 'maroon', 'image' => 'burgundy-1.jpg'],
+                'best-sellers' => ['name_ar' => 'الأكثر مبيعاً', 'name_en' => 'Best Sellers', 'color_key' => 'black', 'image' => 'mocha-velvet-1.jpg'],
+                'abayas' => ['name_ar' => 'العباءات', 'name_en' => 'Abayas', 'color_key' => 'mocha', 'image' => 'black-velvet-1.jpg'],
+                'embroidered' => ['name_ar' => 'عبايات مطرزة', 'name_en' => 'Embroidered Abayas', 'color_key' => 'cream', 'image' => 'navy-beaded-1.jpg'],
+                'open' => ['name_ar' => 'عبايات مفتوحة', 'name_en' => 'Open Abayas', 'color_key' => 'plum', 'image' => 'cream-lace-1.jpg'],
+                'occasions' => ['name_ar' => 'عبايات مناسبات', 'name_en' => 'Occasion Abayas', 'color_key' => 'maroon', 'image' => 'grey-gold-1.jpg'],
+                'daily' => ['name_ar' => 'عبايات يومية', 'name_en' => 'Everyday Abayas', 'color_key' => 'grey', 'image' => 'mauve-gold-1.jpg'],
+                'hijab' => ['name_ar' => 'الطرح والشيلات', 'name_en' => 'Hijabs & Shawls', 'color_key' => 'black', 'image' => 'mocha-velvet-4.jpg'],
+                'sets' => ['name_ar' => 'الأطقم', 'name_en' => 'Sets', 'color_key' => 'maroon', 'image' => 'burgundy-2.jpg'],
+                'sale' => ['name_ar' => 'تخفيضات', 'name_en' => 'Sale', 'color_key' => 'black', 'image' => 'black-velvet-2.jpg'],
             ];
 
             foreach ($categories as $slug => $cat) {
-                Category::query()->firstOrCreate(
+                $storagePath = self::STORAGE_DIRECTORY.'/'.$cat['image'];
+                $sourcePath = self::PHOTO_DIRECTORY.'/'.$cat['image'];
+                if (is_file($sourcePath) && ! Storage::disk('public')->exists($storagePath)) {
+                    Storage::disk('public')->put($storagePath, (string) file_get_contents($sourcePath));
+                }
+
+                $category = Category::query()->firstOrCreate(
                     ['slug' => $slug],
                     [
-                        ...$cat,
+                        'name_ar' => $cat['name_ar'],
+                        'name_en' => $cat['name_en'],
+                        'color_key' => $cat['color_key'],
+                        'image' => $storagePath,
                         'sort_order' => (int) Category::query()->max('sort_order') + 1,
                         'show_in_menu' => true,
                         'is_active' => true,
                     ]
                 );
+
+                if (! $category->image || $category->image === 'categories/'.$slug.'.webp' || ! Storage::disk('public')->exists($category->image)) {
+                    $category->update(['image' => $storagePath]);
+                }
             }
 
             // Remove existing store products cleanly (keeping any referenced by historical orders archived/soft-deleted).

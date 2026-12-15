@@ -53,6 +53,12 @@ class AbayaCollectionTest extends TestCase
             ->assertOk()
             ->assertJsonCount(8);
 
+        $categories = $this->getJson('/api/categories')->assertOk()->json();
+        $this->assertCount(10, $categories);
+        foreach ($categories as $category) {
+            $this->assertNotEmpty($category['image'], "Missing image for category {$category['slug']}");
+        }
+
         $this->postJson('/api/orders', [
             'customer' => [
                 'name' => 'مريم',
