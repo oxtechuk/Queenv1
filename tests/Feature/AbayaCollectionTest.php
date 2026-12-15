@@ -50,7 +50,7 @@ class AbayaCollectionTest extends TestCase
                 'phone' => '0501234567',
                 'city' => 'دبي',
                 'address' => 'جميرا',
-                'payment' => 'tabby',
+                'payment' => 'cod',
             ],
             'items' => [
                 [

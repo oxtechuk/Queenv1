@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
+import { PaymentBadge } from '../components/PaymentIcons';
 import { createOrder, getCities, getOrderStatus, retryOrderPayment, UAE_REGIONS } from '../api';
 import { STORE, formatPrice } from '../config';
 
@@ -196,7 +197,9 @@ export default function Checkout() {
           <div className="pay-options">
             {enabledPayments.map(([v, l]) => (
               <label key={v} className={form.payment === v ? 'active' : ''}>
-                <input type="radio" name="payment" value={v} checked={form.payment === v} onChange={set('payment')} /> {l}
+                <input type="radio" name="payment" value={v} checked={form.payment === v} onChange={set('payment')} />
+                <span className="pay-option-text">{l}</span>
+                <PaymentBadge method={v} />
               </label>
             ))}
           </div>
@@ -214,7 +217,12 @@ export default function Checkout() {
           {discount > 0 && <div className="row-between"><span>الخصم ({coupon.code})</span><b>-{formatPrice(discount)}</b></div>}
           <div className="row-between"><span>الشحن</span><b>{shipping ? formatPrice(shipping) : 'مجاني'}</b></div>
           <div className="row-between total"><span>الإجمالي</span><b>{formatPrice(total)}</b></div>
-          {error && <p className="error small">{error}</p>}
+          {error && (
+            <div className="stack-xs">
+              <p className="error small">{error}</p>
+              <button type="button" className="link-btn" onClick={clearCart}>إفراغ السلة والبدء من جديد</button>
+            </div>
+          )}
           <button className="btn btn-block" disabled={sending}>{sending ? 'جاري الإرسال...' : 'تأكيد الطلب'}</button>
         </aside>
       </form>

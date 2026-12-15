@@ -12,7 +12,12 @@ class MoyasarGateway implements PaymentGateway
     {
         $secret = config('services.moyasar.secret_key');
         if (! $secret) {
-            return ['paymentUrl' => null, 'gatewayRef' => null, 'payload' => ['unconfigured' => true]];
+            return [
+                'paymentUrl' => null,
+                'gatewayRef' => null,
+                'payload' => ['unconfigured' => true],
+                'error' => 'بوابة الدفع بالبطاقة غير مفعّلة: يرجى إضافة MOYASAR_SECRET_KEY في ملف .env.',
+            ];
         }
 
         $frontend = rtrim(config('services.frontend_url'), '/');

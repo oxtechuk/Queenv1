@@ -13,19 +13,30 @@ class TabbyGateway implements PaymentGateway
         $secret = config('services.tabby.secret_key');
         $merchant = config('services.tabby.merchant_code');
         if (! $secret || ! $merchant) {
-            return ['paymentUrl' => null, 'gatewayRef' => null, 'payload' => ['unconfigured' => true]];
+            return [
+                'paymentUrl' => null,
+                'gatewayRef' => null,
+                'payload' => ['unconfigured' => true],
+                'error' => 'بوابة تابي غير مفعّلة: يرجى إضافة TABBY_SECRET_KEY و TABBY_MERCHANT_CODE في ملف .env.',
+            ];
         }
 
         $order->loadMissing('items');
         $frontend = rtrim(config('services.frontend_url'), '/');
+        $currency = strtoupper((string) config('services.currency_code', 'AED'));
+        $phone = preg_replace('/\s+/', '', (string) $order->phone);
+        if ($currency === 'AED' && preg_match('/^05\d{8}$/', $phone)) {
+            $phone = '+971'.substr($phone, 1);
+        }
+
         $response = Http::withToken($secret)
             ->post('https://api.tabby.ai/api/v2/checkout', [
                 'payment' => [
                     'amount' => number_format($order->total, 2, '.', ''),
-                    'currency' => config('services.currency_code'),
+                    'currency' => $currency,
                     'buyer' => [
-                        'phone' => $order->phone,
-                        'email' => $order->email ?? 'orders@queensouhaila.com',
+                        'phone' => $phone,
+                        'email' => $order->email ?: 'orders@queensouhaila.com',
                         'name' => $order->customer_name,
                     ],
                     'shipping_address' => [
@@ -35,12 +46,19 @@ class TabbyGateway implements PaymentGateway
                     ],
                     'order' => [
                         'reference_id' => $order->number,
+                        'tax_amount' => '0.00',
+                        'shipping_amount' => number_format($order->shipping, 2, '.', ''),
+                        'discount_amount' => number_format($order->discount, 2, '.', ''),
                         'items' => $order->items->map(fn ($item): array => [
                             'title' => $item->name,
                             'quantity' => $item->qty,
                             'unit_price' => number_format($item->unit_price, 2, '.', ''),
                             'category' => 'Abayas',
                         ])->all(),
+                    ],
+                    'buyer_history' => [
+                        'registered_since' => now()->subYear()->toIso8601String(),
+                        'loyalty_level' => 0,
                     ],
                 ],
                 'lang' => 'ar',
@@ -59,6 +77,7 @@ class TabbyGateway implements PaymentGateway
             'paymentUrl' => $url,
             'gatewayRef' => $data['id'] ?? null,
             'payload' => $data,
+            'error' => $url ? null : ($data['error'] ?? $data['rejection_reason_code'] ?? 'تعذر إنشاء جلسة الدفع عبر تابي.'),
         ];
     }
 

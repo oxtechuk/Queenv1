@@ -41,6 +41,8 @@ class StoreOrderRequest extends FormRequest
     {
         return [
             'customer.payment.in' => __('admin.store_settings.payment_disabled', [], 'ar'),
+            'items.*.id.exists' => 'أحد المنتجات في السلة لم يعد متاحاً، يرجى تحديث السلة وإعادة الإضافة.',
+            'items.*.size.required' => 'يرجى اختيار مقاس صالح لكل منتج.',
         ];
     }
 }

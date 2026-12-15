@@ -55,6 +55,7 @@ class PaymentService
         return [
             'paymentUrl' => $session['paymentUrl'],
             'gatewayRef' => $session['gatewayRef'],
+            'error' => $session['error'] ?? null,
         ];
     }
 

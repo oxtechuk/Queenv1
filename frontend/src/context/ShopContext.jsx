@@ -6,6 +6,7 @@ import {
   getColors,
   getMe,
   getMenu,
+  getProducts,
   getSettings,
   getSizes,
   getWishlistRemote,
@@ -83,6 +84,52 @@ export function ShopProvider({ children }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  // Prune stale localStorage cart items that no longer exist or whose sizes changed.
+  useEffect(() => {
+    if (!cart.length) return undefined;
+    let active = true;
+    const ids = Array.from(new Set(cart.map((i) => i.id).filter(Boolean)));
+    if (!ids.length) return undefined;
+
+    getProducts({ ids: ids.join(','), perPage: 100 })
+      .then((res) => {
+        if (!active || !Array.isArray(res?.items)) return;
+        const byId = Object.fromEntries(res.items.map((p) => [p.id, p]));
+        let changed = false;
+        const next = [];
+        for (const item of cart) {
+          const prod = byId[item.id];
+          const colorKey = item.color?.key || item.color;
+          const hasSize = prod?.sizes?.includes(item.size);
+          const hasColor = prod?.colors?.some((c) => c.key === colorKey);
+          if (!prod || !hasSize || !hasColor) {
+            changed = true;
+            continue;
+          }
+          const variant = prod.variants?.find((v) => v.color === colorKey && v.size === item.size);
+          if (variant && variant.stock <= 0) {
+            changed = true;
+            continue;
+          }
+          const unitPrice = variant?.price ?? prod.price;
+          const thumb = prod.images?.find((img) => !img.color || img.color === colorKey)?.url || item.image;
+          if (unitPrice !== item.price || thumb !== item.image) changed = true;
+          next.push({ ...item, price: unitPrice, image: thumb });
+        }
+        if (changed) {
+          setCart(next);
+          setToast('تم تحديث السلة حسب المنتجات والمقاسات المتوفرة');
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+    // Run once on mount for persisted cart items.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

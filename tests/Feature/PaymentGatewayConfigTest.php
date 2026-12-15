@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Color;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Size;
 use App\Services\Payments\MoyasarGateway;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\TamaraGateway;
@@ -77,7 +79,7 @@ class PaymentGatewayConfigTest extends TestCase
             'services.frontend_url' => 'http://127.0.0.1:8000',
         ]);
 
-        foreach (['tabby', 'tamara'] as $method) {
+        foreach (['tabby', 'tamara', 'card'] as $method) {
             $product = Product::query()->create(['code' => 'P-'.$method, 'slug' => 'p-'.$method, 'name_ar' => 'عباية', 'price' => 100]);
             $order = Order::factory()->create([
                 'payment_method' => $method,
@@ -124,5 +126,64 @@ class PaymentGatewayConfigTest extends TestCase
                 ->assertJsonPath('paymentStatus', 'paid')
                 ->assertJsonPath('status', 'confirmed');
         }
+    }
+
+    public function test_tabby_redirects_to_official_checkout_url_when_configured(): void
+    {
+        config([
+            'services.payments.test_mode' => false,
+            'services.tabby.secret_key' => 'sk_test_tabby_123',
+            'services.tabby.merchant_code' => 'QS_AE',
+            'services.currency_code' => 'AED',
+            'services.frontend_url' => 'http://127.0.0.1:8000',
+        ]);
+        Http::fake([
+            'api.tabby.ai/*' => Http::response([
+                'id' => 'tabby_sess_1',
+                'configuration' => [
+                    'available_products' => [
+                        'installments' => [
+                            ['web_url' => 'https://checkout.tabby.ai/sessions/tabby_sess_1'],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
+        $size = Size::query()->create(['label' => '54']);
+        $product = Product::query()->create(['code' => 'T1', 'slug' => 't1', 'name_ar' => 'عباية', 'price' => 100]);
+        $product->variants()->create(['color_id' => $color->id, 'size_id' => $size->id, 'sku' => 'T1-B-54', 'stock' => 5]);
+
+        $this->postJson('/api/orders', [
+            'customer' => ['name' => 'مريم', 'phone' => '0501234567', 'city' => 'دبي', 'address' => 'جميرا', 'payment' => 'tabby'],
+            'items' => [['id' => $product->id, 'color' => 'black', 'size' => '54', 'qty' => 1]],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('paymentUrl', 'https://checkout.tabby.ai/sessions/tabby_sess_1');
+    }
+
+    public function test_unconfigured_gateway_without_test_mode_returns_422_and_rolls_back_order(): void
+    {
+        config([
+            'services.payments.test_mode' => false,
+            'services.tabby.secret_key' => null,
+            'services.tabby.merchant_code' => null,
+        ]);
+
+        $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
+        $size = Size::query()->create(['label' => '54']);
+        $product = Product::query()->create(['code' => 'T2', 'slug' => 't2', 'name_ar' => 'عباية', 'price' => 100]);
+        $variant = $product->variants()->create(['color_id' => $color->id, 'size_id' => $size->id, 'sku' => 'T2-B-54', 'stock' => 5]);
+
+        $this->postJson('/api/orders', [
+            'customer' => ['name' => 'مريم', 'phone' => '0501234567', 'city' => 'دبي', 'address' => 'جميرا', 'payment' => 'tabby'],
+            'items' => [['id' => $product->id, 'color' => 'black', 'size' => '54', 'qty' => 1]],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('customer.payment');
+
+        $this->assertSame(0, Order::query()->count());
+        $this->assertSame(5, $variant->fresh()->stock);
     }
 }

@@ -9,18 +9,30 @@ use App\Services\OrderService;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
     public function store(StoreOrderRequest $request, OrderService $orders, PaymentService $payments): JsonResponse
     {
-        $order = $orders->create($request->validated(), $request->user('sanctum'));
-        $paymentUrl = null;
+        [$order, $paymentUrl] = DB::transaction(function () use ($request, $orders, $payments): array {
+            $order = $orders->create($request->validated(), $request->user('sanctum'));
+            $paymentUrl = null;
 
-        if ($order->payment_method !== 'cod') {
-            $session = $payments->initiate($order);
-            $paymentUrl = $session['paymentUrl'];
-        }
+            if ($order->payment_method !== 'cod') {
+                $session = $payments->initiate($order);
+                $paymentUrl = $session['paymentUrl'];
+
+                if (! $paymentUrl) {
+                    throw ValidationException::withMessages([
+                        'customer.payment' => [$session['error'] ?? 'بوابة الدفع المختارة غير مفعّلة حالياً، يرجى إضافة مفاتيح البوابة في ملف .env.'],
+                    ]);
+                }
+            }
+
+            return [$order, $paymentUrl];
+        });
 
         return response()->json([
             'id' => $order->number,

@@ -332,6 +332,126 @@ export function SectionTitle({ eyebrow, title, link, linkText }) {
  * `products` is undefined while loading (placeholders) and an array once loaded.
  */
 export function ProductRow({ products, promo }) {
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const groupRef = useRef(null);
+  const offsetRef = useRef(0);
+  const targetOffsetRef = useRef(0);
+  const groupWidthRef = useRef(0);
+  const pausedRef = useRef(false);
+  const dragRef = useRef({ active: false, startX: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
+  const didDragRef = useRef(false);
+  const [repeatCount, setRepeatCount] = useState(2);
+
+  const slides = products
+    ? [
+        ...(promo ? [{ key: 'promo', node: promo }] : []),
+        ...products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> })),
+      ]
+    : [];
+
+  useEffect(() => {
+    if (!slides.length) return undefined;
+    const updateMetrics = () => {
+      const vp = viewportRef.current;
+      const grp = groupRef.current;
+      if (!vp) return;
+      const vw = vp.getBoundingClientRect().width;
+      if (vw > 0) {
+        vp.style.setProperty('--slider-vp', `${vw}px`);
+      }
+      if (grp) {
+        const gw = grp.getBoundingClientRect().width;
+        if (gw > 0) {
+          groupWidthRef.current = gw;
+          const needed = Math.max(2, Math.ceil(vw / gw) + 1);
+          setRepeatCount((prev) => (prev === needed ? prev : needed));
+        }
+      }
+    };
+
+    updateMetrics();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(updateMetrics);
+    if (viewportRef.current) ro.observe(viewportRef.current);
+    if (groupRef.current) ro.observe(groupRef.current);
+    return () => ro.disconnect();
+  }, [slides.length]);
+
+  const stepBy = (dir) => {
+    const firstCard = groupRef.current?.children?.[0];
+    const gap = groupRef.current ? parseFloat(getComputedStyle(groupRef.current).columnGap || '20') : 20;
+    const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 320;
+    targetOffsetRef.current += dir * step;
+  };
+
+  useEffect(() => {
+    if (slides.length <= 1) return undefined;
+    const reducedMotion = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const gw = groupWidthRef.current;
+
+      if (gw > 0 && trackRef.current) {
+        if (!dragRef.current.active) {
+          const diff = targetOffsetRef.current - offsetRef.current;
+          if (Math.abs(diff) > 0.25) {
+            offsetRef.current += diff * Math.min(1, dt * 8);
+          } else {
+            offsetRef.current = targetOffsetRef.current;
+          }
+        }
+        const wrapped = ((offsetRef.current % gw) + gw) % gw;
+        trackRef.current.style.transform = `translate3d(${wrapped}px, 0, 0)`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    const autoTimer = reducedMotion
+      ? null
+      : setInterval(() => {
+          if (!pausedRef.current && !dragRef.current.active && groupWidthRef.current > 0) {
+            stepBy(1);
+          }
+        }, 3500);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (autoTimer) clearInterval(autoTimer);
+    };
+  }, [slides.length]);
+
+  useEffect(() => {
+    const onPointerUp = () => {
+      const d = dragRef.current;
+      if (!d.active) return;
+      if (d.moved && Math.abs(d.velocity) > 0.08) {
+        targetOffsetRef.current = offsetRef.current + d.velocity * 180;
+      } else {
+        targetOffsetRef.current = offsetRef.current;
+      }
+      d.active = false;
+      setTimeout(() => {
+        didDragRef.current = false;
+      }, 0);
+    };
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
   if (products === undefined) {
     return (
       <div className="container grid-products" aria-busy="true">
@@ -340,10 +460,99 @@ export function ProductRow({ products, promo }) {
     );
   }
   if (!products.length) return null;
+
+  const onPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('button')) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      lastX: e.clientX,
+      moved: false,
+      velocity: 0,
+      lastTime: performance.now(),
+    };
+    didDragRef.current = false;
+    targetOffsetRef.current = offsetRef.current;
+  };
+
+  const onPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    const dx = e.clientX - d.lastX;
+    if (!d.moved && Math.abs(e.clientX - d.startX) > 6) {
+      d.moved = true;
+      didDragRef.current = true;
+    }
+    if (d.moved) {
+      const now = performance.now();
+      const dt = Math.max(1, now - d.lastTime);
+      d.velocity = dx / dt;
+      d.lastTime = now;
+      offsetRef.current += dx;
+      targetOffsetRef.current = offsetRef.current;
+    }
+    d.lastX = e.clientX;
+  };
+
   return (
-    <div className="container grid-products">
-      {promo}
-      {products.map((p) => <ProductCard key={p.id} product={p} />)}
+    <div
+      className="container products-slider"
+      aria-roledescription="carousel"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') pausedRef.current = true;
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') pausedRef.current = false;
+      }}
+      onFocus={(e) => {
+        if (e.target.matches?.(':focus-visible')) pausedRef.current = true;
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) pausedRef.current = false;
+      }}
+    >
+      {slides.length > 1 && (
+        <button type="button" className="products-arrow prev" onClick={() => stepBy(-1)} aria-label="المنتج السابق">
+          <IconChevron dir="right" width={18} height={18} />
+        </button>
+      )}
+
+      <div
+        ref={viewportRef}
+        className="products-viewport"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onClickCapture={(e) => {
+          if (didDragRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+      >
+        <div ref={trackRef} className="products-track">
+          {Array.from({ length: slides.length > 1 ? repeatCount : 1 }).map((_, copyIdx) => (
+            <div
+              key={copyIdx}
+              ref={copyIdx === 0 ? groupRef : undefined}
+              className="products-group"
+              aria-hidden={copyIdx > 0}
+            >
+              {slides.map((s) => (
+                <div key={`${copyIdx}-${s.key}`} className={`products-slide ${s.key === 'promo' ? 'is-promo' : ''}`}>
+                  {s.node}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {slides.length > 1 && (
+        <button type="button" className="products-arrow next" onClick={() => stepBy(1)} aria-label="المنتج التالي">
+          <IconChevron dir="left" width={18} height={18} />
+        </button>
+      )}
     </div>
   );
 }
