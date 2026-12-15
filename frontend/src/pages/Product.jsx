@@ -8,7 +8,7 @@ import { IconHeart, IconMinus, IconPlus, IconTruck, IconShield, IconReturn, Icon
 import { getProduct, getProductReviews, getRelated, getReviews } from '../api';
 import { useAsync } from '../api/useAsync';
 import { useShop } from '../context/ShopContext';
-import { STORE, formatPrice, discountPercent } from '../config';
+import { STORE, formatPrice, discountPercent, waUrl } from '../config';
 import NotFound from './NotFound';
 
 const VIEWS = ['front', 'detail', 'back'];
@@ -32,6 +32,45 @@ export default function Product() {
   const [error, setError] = useState('');
   const [showStickyBuy, setShowStickyBuy] = useState(false);
   const buyRowRef = useRef(null);
+
+  useEffect(() => {
+    if (!product) return undefined;
+    let el = document.getElementById('product-schema');
+    if (!el) {
+      el = document.createElement('script');
+      el.id = 'product-schema';
+      el.type = 'application/ld+json';
+      document.head.appendChild(el);
+    }
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      sku: product.code,
+      description: product.desc,
+      image: (product.images || []).map((img) => img.url).filter(Boolean),
+      brand: { '@type': 'Brand', name: STORE.nameEn },
+      offers: {
+        '@type': 'Offer',
+        url: window.location.href,
+        priceCurrency: STORE.currencyCode,
+        price: Number(product.price || 0),
+        availability: (product.stock ?? 1) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        seller: { '@type': 'Organization', name: STORE.nameEn },
+      },
+    };
+    if ((product.reviews ?? 0) > 0 && (product.rating ?? 0) > 0) {
+      schema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: Number(product.rating),
+        reviewCount: Number(product.reviews),
+      };
+    }
+    el.textContent = JSON.stringify(schema);
+    return () => {
+      document.getElementById('product-schema')?.remove();
+    };
+  }, [product]);
 
   useEffect(() => {
     const row = buyRowRef.current;
@@ -209,7 +248,7 @@ export default function Product() {
                 <IconHeart filled={inWishlist(product.id)} />
               </button>
             </div>
-            <a className="btn btn-green btn-block" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`أرغب بطلب ${product.name} (${product.code})`)}`} target="_blank" rel="noreferrer">
+            <a className="btn btn-green btn-block" href={waUrl(whatsapp, `أرغب بطلب ${product.name} (${product.code})`)} target="_blank" rel="noopener noreferrer">
               <IconWhatsapp width={18} height={18} /> اطلبي عبر الواتساب
             </a>
 

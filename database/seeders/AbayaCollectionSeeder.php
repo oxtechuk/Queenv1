@@ -379,6 +379,11 @@ class AbayaCollectionSeeder extends Seeder
                 'currency' => 'د.إ',
                 'defaultShippingRate' => 20,
                 'freeShippingOver' => 0,
+                'whatsapp' => '971506130103',
+                'phone' => '+971 50 613 0103',
+                'social' => array_replace(StoreSettings::get()['social'] ?? [], [
+                    'instagram' => 'https://www.instagram.com/queen99991114',
+                ]),
                 'announcements' => [
                     'شحن ثابت لجميع إمارات الدولة بـ 20 د.إ',
                     'خصم 10% على جميع العبايات بكود QUEEN10',

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Monogram } from './Logo';
 import { IconInstagram, IconTiktok, IconSnap, IconWhatsapp, IconChevron } from './Icons';
 import { PaymentBadge } from './PaymentIcons';
-import { STORE } from '../config';
+import { STORE, waUrl } from '../config';
 import { subscribe } from '../api';
 import { useShop } from '../context/ShopContext';
 
@@ -44,6 +44,9 @@ export default function Footer() {
   const phone = settings?.phone || STORE.phone;
   const social = settings?.social || {};
 
+  const whatsappHref = waUrl(whatsapp);
+  const instagramHref = social.instagram || STORE.instagram;
+
   const toggle = (key) => setOpenCol((cur) => (cur === key ? null : key));
 
   return (
@@ -54,10 +57,10 @@ export default function Footer() {
           <p className="footer-name">QUEEN SOUHAILA</p>
           <p className="footer-tagline">عبايات خليجية فاخرة، مصممة لتليق بجمالك في كل مناسبة.</p>
           <div className="socials">
-            <a href={social.instagram || '#'} aria-label="انستقرام"><IconInstagram /></a>
-            <a href={social.tiktok || '#'} aria-label="تيك توك"><IconTiktok /></a>
-            <a href={social.snapchat || '#'} aria-label="سناب شات"><IconSnap /></a>
-            <a href={`https://wa.me/${whatsapp}`} aria-label="واتساب"><IconWhatsapp /></a>
+            <a href={instagramHref} target="_blank" rel="noopener noreferrer" aria-label="انستقرام"><IconInstagram /></a>
+            {social.tiktok ? <a href={social.tiktok} target="_blank" rel="noopener noreferrer" aria-label="تيك توك"><IconTiktok /></a> : <a href="#top" aria-label="تيك توك"><IconTiktok /></a>}
+            {social.snapchat ? <a href={social.snapchat} target="_blank" rel="noopener noreferrer" aria-label="سناب شات"><IconSnap /></a> : <a href="#top" aria-label="سناب شات"><IconSnap /></a>}
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="واتساب"><IconWhatsapp /></a>
           </div>
         </div>
 
@@ -101,7 +104,7 @@ export default function Footer() {
             <IconChevron dir="down" width={16} height={16} />
           </button>
           <div className="footer-col-body">
-            <a href={`https://wa.me/${whatsapp}`}>واتساب: {phone}</a>
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer">واتساب: {phone}</a>
             <a href={`mailto:${email}`}>{email}</a>
             <span>الإمارات العربية المتحدة</span>
             <span>السبت – الخميس: 10ص – 10م</span>

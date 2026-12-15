@@ -4,7 +4,7 @@ import Logo from './Logo';
 import SearchBar from './SearchBar';
 import { IconSearch, IconBag, IconHeart, IconUser, IconMenu, IconClose, IconChevron, IconHome } from './Icons';
 import { useShop } from '../context/ShopContext';
-import { STORE, formatPrice } from '../config';
+import { STORE, formatPrice, waUrl } from '../config';
 
 function AnnouncementBar({ announcements = [], freeShippingOver = 500 }) {
   const list = announcements.length ? announcements : [`شحن مجاني للطلبات فوق ${formatPrice(freeShippingOver)}`];
@@ -150,7 +150,7 @@ export default function Header() {
         </ul>
         <div className="drawer-help">
           <p>تحتاجين مساعدة في اختيار المقاس؟</p>
-          <a className="btn btn-outline btn-sm" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">راسلينا على واتساب</a>
+          <a className="btn btn-outline btn-sm" href={waUrl(whatsapp)} target="_blank" rel="noopener noreferrer">راسلينا على واتساب</a>
         </div>
       </aside>
 

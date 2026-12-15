@@ -6,10 +6,17 @@ export const STORE = {
   currencyCode: 'AED',
   freeShippingOver: 0,
   defaultShippingRate: 20,
-  whatsapp: '971500000000',
+  whatsapp: '971506130103',
   email: 'info@queensouhaila.com',
-  phone: '+971 50 000 0000',
+  phone: '+971 50 613 0103',
+  instagram: 'https://www.instagram.com/queen99991114',
 };
+
+export function waUrl(phone = STORE.whatsapp, text = '') {
+  const digits = String(phone || STORE.whatsapp).replace(/\D/g, '');
+  const base = `https://wa.me/${digits}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
 
 /**
  * The display symbol follows the store settings from the API (set once they load),

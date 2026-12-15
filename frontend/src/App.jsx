@@ -5,7 +5,7 @@ import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import { IconWhatsapp } from './components/Icons';
 import { useShop } from './context/ShopContext';
-import { STORE } from './config';
+import { STORE, waUrl } from './config';
 import Home from './pages/Home';
 import Collection from './pages/Collection';
 import Product from './pages/Product';
@@ -24,6 +24,65 @@ function ScrollTop() {
 
 export default function App() {
   const { toast, settings } = useShop();
+
+  useEffect(() => {
+    const el = document.getElementById('store-schema');
+    if (!el) return;
+    const origin = window.location.origin || 'https://queensouhaila.ae';
+    const whatsappHref = waUrl(settings?.whatsapp || STORE.whatsapp);
+    const phone = settings?.phone || STORE.phone;
+    const email = settings?.email || STORE.email;
+    const social = settings?.social || {};
+    const sameAs = [
+      social.instagram || STORE.instagram,
+      social.tiktok,
+      social.snapchat,
+      whatsappHref,
+    ].filter(Boolean);
+
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': ['ClothingStore', 'OnlineStore'],
+          '@id': `${origin}/#organization`,
+          name: `${settings?.name || STORE.name} | ${settings?.nameEn || STORE.nameEn} ${settings?.tagline || STORE.tagline}`,
+          alternateName: 'Queen Souhaila',
+          url: `${origin}/`,
+          logo: settings?.logo || undefined,
+          description: 'كوين سهيلة — عبايات عصرية لكل الأجيال. تشكيلات فاخرة بتفاصيل مطرزة، وشحن لجميع إمارات الدولة ودول الخليج.',
+          telephone: phone,
+          email,
+          currenciesAccepted: STORE.currencyCode,
+          priceRange: 'AED 100',
+          address: { '@type': 'PostalAddress', addressCountry: 'AE' },
+          areaServed: { '@type': 'Country', name: 'United Arab Emirates' },
+          sameAs,
+          contactPoint: {
+            '@type': 'ContactPoint',
+            telephone: phone,
+            contactType: 'customer service',
+            areaServed: 'AE',
+            availableLanguage: ['Arabic', 'English'],
+            url: whatsappHref,
+          },
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${origin}/#website`,
+          url: `${origin}/`,
+          name: `${settings?.name || STORE.name} | عبايات عصرية لكل الأجيال`,
+          publisher: { '@id': `${origin}/#organization` },
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${origin}/search?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        },
+      ],
+    });
+  }, [settings]);
+
   return (
     <>
       <ScrollTop />
@@ -45,7 +104,7 @@ export default function App() {
       </main>
       <Footer />
       <CartDrawer />
-      <a className="wa-float" href={`https://wa.me/${settings?.whatsapp || STORE.whatsapp}`} target="_blank" rel="noreferrer" aria-label="تواصلي عبر واتساب">
+      <a className="wa-float" href={waUrl(settings?.whatsapp || STORE.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="تواصلي عبر واتساب">
         <IconWhatsapp width={26} height={26} />
       </a>
       {toast && <div className="toast" role="status">{toast}</div>}

@@ -14,6 +14,57 @@
       href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    <script id="store-schema" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": ["ClothingStore", "OnlineStore"],
+            "@id": "https://queensouhaila.ae/#organization",
+            "name": "كوين سهيلة | QUEEN SOUHAILA ABAYA",
+            "alternateName": "Queen Souhaila",
+            "url": "https://queensouhaila.ae/",
+            "description": "كوين سهيلة — عبايات عصرية لكل الأجيال. تشكيلات فاخرة بتفاصيل مطرزة، وشحن لجميع إمارات الدولة ودول الخليج.",
+            "telephone": "+971 50 613 0103",
+            "email": "info@queensouhaila.com",
+            "currenciesAccepted": "AED",
+            "priceRange": "AED 100",
+            "address": {
+              "@type": "PostalAddress",
+              "addressCountry": "AE"
+            },
+            "areaServed": {
+              "@type": "Country",
+              "name": "United Arab Emirates"
+            },
+            "sameAs": [
+              "https://www.instagram.com/queen99991114",
+              "https://wa.me/971506130103"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+971-50-613-0103",
+              "contactType": "customer service",
+              "areaServed": "AE",
+              "availableLanguage": ["Arabic", "English"],
+              "url": "https://wa.me/971506130103"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://queensouhaila.ae/#website",
+            "url": "https://queensouhaila.ae/",
+            "name": "كوين سهيلة | عبايات عصرية لكل الأجيال",
+            "publisher": { "@id": "https://queensouhaila.ae/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://queensouhaila.ae/search?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

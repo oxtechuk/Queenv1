@@ -47,7 +47,10 @@ class AbayaCollectionTest extends TestCase
         $this->getJson('/api/settings')
             ->assertOk()
             ->assertJsonPath('defaultShippingRate', 20)
-            ->assertJsonPath('freeShippingOver', 0);
+            ->assertJsonPath('freeShippingOver', 0)
+            ->assertJsonPath('whatsapp', '971506130103')
+            ->assertJsonPath('phone', '+971 50 613 0103')
+            ->assertJsonPath('social.instagram', 'https://www.instagram.com/queen99991114');
 
         $this->getJson('/api/reviews')
             ->assertOk()

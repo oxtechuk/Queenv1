@@ -32,11 +32,11 @@ class StoreSettings
             'currency' => 'د.إ',
             'freeShippingOver' => 500,
             'defaultShippingRate' => 35,
-            'whatsapp' => '966500000000',
+            'whatsapp' => '971506130103',
             'email' => 'info@queensouhaila.com',
-            'phone' => '+966 50 000 0000',
+            'phone' => '+971 50 613 0103',
             'announcements' => [],
-            'social' => ['instagram' => '', 'tiktok' => '', 'snapchat' => ''],
+            'social' => ['instagram' => 'https://www.instagram.com/queen99991114', 'tiktok' => '', 'snapchat' => ''],
             'paymentMethods' => self::PAYMENT_METHODS,
         ];
     }
