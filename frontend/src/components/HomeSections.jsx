@@ -92,7 +92,14 @@ export function HeroSlider() {
   );
 }
 
-export function CategoryCircles() {
+function pickCategoryProductImage(slug, idx, fallbackProducts = []) {
+  if (!fallbackProducts.length) return null;
+  const matching = fallbackProducts.find((p) => Array.isArray(p.categories) && p.categories.includes(slug));
+  const candidate = matching || fallbackProducts[idx % fallbackProducts.length];
+  return candidate?.images?.[0]?.url || null;
+}
+
+export function CategoryCircles({ fallbackProducts = [] }) {
   const { categories, colors } = useShop();
   const items = ['sets', 'best-sellers', 'abayas', 'new', 'embroidered', 'hijab', 'occasions', 'sale'];
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c]));
@@ -274,32 +281,46 @@ export function CategoryCircles() {
                 className="circles-group"
                 aria-hidden={copyIdx > 0}
               >
-                {visibleCats.map((cat) => (
-                  <Link
-                    key={`${copyIdx}-${cat.slug}`}
-                    to={`/collections/${cat.slug}`}
-                    className="circle"
-                    tabIndex={copyIdx === 0 ? 0 : -1}
-                    draggable={false}
-                    onClick={(e) => {
-                      if (didDragRef.current) e.preventDefault();
-                    }}
-                  >
-                    <span className="circle-img">
-                      {cat.image ? (
-                        <img src={cat.image} alt={cat.name} loading="lazy" draggable={false} />
-                      ) : (
-                        <AbayaArt
-                          color={colorMap[cat.color]?.hex || '#141414'}
-                          trim={cat.slug === 'embroidered' || cat.slug === 'occasions'}
-                          kind={cat.slug === 'hijab' ? 'hijab' : undefined}
-                          variant="detail"
-                        />
-                      )}
-                    </span>
-                    <span>{cat.name}</span>
-                  </Link>
-                ))}
+                {visibleCats.map((cat, idx) => {
+                  const fallbackImg = pickCategoryProductImage(cat.slug, idx, fallbackProducts);
+                  const imgSrc = cat.image || fallbackImg;
+                  return (
+                    <Link
+                      key={`${copyIdx}-${cat.slug}`}
+                      to={`/collections/${cat.slug}`}
+                      className="circle"
+                      tabIndex={copyIdx === 0 ? 0 : -1}
+                      draggable={false}
+                      onClick={(e) => {
+                        if (didDragRef.current) e.preventDefault();
+                      }}
+                    >
+                      <span className="circle-img">
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={cat.name}
+                            loading="lazy"
+                            draggable={false}
+                            onError={(e) => {
+                              if (fallbackImg && e.currentTarget.src !== fallbackImg) {
+                                e.currentTarget.src = fallbackImg;
+                              }
+                            }}
+                          />
+                        ) : (
+                          <AbayaArt
+                            color={colorMap[cat.color]?.hex || '#141414'}
+                            trim={cat.slug === 'embroidered' || cat.slug === 'occasions'}
+                            kind={cat.slug === 'hijab' ? 'hijab' : undefined}
+                            variant="detail"
+                          />
+                        )}
+                      </span>
+                      <span>{cat.name}</span>
+                    </Link>
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -834,7 +855,7 @@ export function VideoReels({ fallbackProducts = [] }) {
   );
 }
 
-export function CollectionTiles() {
+export function CollectionTiles({ fallbackProducts = [] }) {
   const { colors, categories } = useShop();
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c.hex]));
   const imageOf = (slug) => categories.find((c) => c.slug === slug)?.image;
@@ -846,11 +867,25 @@ export function CollectionTiles() {
   ];
   return (
     <div className="container tiles">
-      {tiles.map((t) => {
-        const image = imageOf(t.slug);
+      {tiles.map((t, idx) => {
+        const fallbackImg = pickCategoryProductImage(t.slug, idx, fallbackProducts);
+        const image = imageOf(t.slug) || fallbackImg;
         return (
           <Link key={t.slug} to={`/collections/${t.slug}`} className="tile">
-            {image ? <img src={image} alt={t.title} loading="lazy" /> : <AbayaArt color={t.color} trim={t.trim} kind={t.kind} />}
+            {image ? (
+              <img
+                src={image}
+                alt={t.title}
+                loading="lazy"
+                onError={(e) => {
+                  if (fallbackImg && e.currentTarget.src !== fallbackImg) {
+                    e.currentTarget.src = fallbackImg;
+                  }
+                }}
+              />
+            ) : (
+              <AbayaArt color={t.color} trim={t.trim} kind={t.kind} />
+            )}
             <span className="tile-label">{t.title}<small>تسوقي الآن</small></span>
           </Link>
         );

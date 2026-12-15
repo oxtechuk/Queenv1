@@ -13,6 +13,13 @@ class CategoryController extends Controller
     {
         $categories = Category::query()
             ->where('is_active', true)
+            ->with([
+                'products' => fn ($q) => $q
+                    ->where('status', 'active')
+                    ->orderBy('featured_order')
+                    ->orderBy('id')
+                    ->with(['images' => fn ($iq) => $iq->orderBy('sort_order')]),
+            ])
             ->orderBy('sort_order')
             ->get();
 

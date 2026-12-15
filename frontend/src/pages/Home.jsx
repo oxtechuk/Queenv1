@@ -18,11 +18,12 @@ export default function Home() {
   const reviews = useAsync(getReviews, []);
 
   const hasSale = sale.loading || (sale.data?.items?.length ?? 0) > 0;
+  const fallbackProducts = newArrivals.data?.items?.length ? newArrivals.data.items : (best.data?.items || []);
 
   return (
     <>
       <HeroSlider />
-      <CategoryCircles />
+      <CategoryCircles fallbackProducts={fallbackProducts} />
 
       <section className="section">
         <SectionTitle eyebrow="وصل حديثاً" title="تصاميم جديدة، صُنعت بحب" />
@@ -37,11 +38,11 @@ export default function Home() {
         <ProductRow products={rowItems(best)} />
       </section>
 
-      <VideoReels fallbackProducts={newArrivals.data?.items?.length ? newArrivals.data.items : (best.data?.items || [])} />
+      <VideoReels fallbackProducts={fallbackProducts} />
 
       <section className="section">
         <SectionTitle eyebrow="تسوقي حسب المجموعة" title="استكشفي مجموعاتنا" />
-        <CollectionTiles />
+        <CollectionTiles fallbackProducts={fallbackProducts} />
       </section>
 
       <section className="section alt">
