@@ -353,7 +353,7 @@ export function SectionTitle({ eyebrow, title, link, linkText }) {
 /**
  * `products` is undefined while loading (placeholders) and an array once loaded.
  */
-export function ProductRow({ products, promo }) {
+function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const groupRef = useRef(null);
@@ -364,13 +364,6 @@ export function ProductRow({ products, promo }) {
   const dragRef = useRef({ active: false, startX: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
   const didDragRef = useRef(false);
   const [repeatCount, setRepeatCount] = useState(2);
-
-  const slides = products
-    ? [
-        ...(promo ? [{ key: 'promo', node: promo }] : []),
-        ...products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> })),
-      ]
-    : [];
 
   useEffect(() => {
     if (!slides.length) return undefined;
@@ -474,14 +467,7 @@ export function ProductRow({ products, promo }) {
     };
   }, []);
 
-  if (products === undefined) {
-    return (
-      <div className="container grid-products" aria-busy="true">
-        {[0, 1, 2, 3].map((n) => <div key={n} className="skeleton" />)}
-      </div>
-    );
-  }
-  if (!products.length) return null;
+  if (!slides.length) return null;
 
   const onPointerDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -519,7 +505,7 @@ export function ProductRow({ products, promo }) {
 
   return (
     <div
-      className="container products-slider"
+      className={`container products-slider ${extraClass}`.trim()}
       aria-roledescription="carousel"
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') pausedRef.current = true;
@@ -535,7 +521,7 @@ export function ProductRow({ products, promo }) {
       }}
     >
       {slides.length > 1 && (
-        <button type="button" className="products-arrow prev" onClick={() => stepBy(-1)} aria-label="المنتج السابق">
+        <button type="button" className="products-arrow prev" onClick={() => stepBy(-1)} aria-label={prevLabel}>
           <IconChevron dir="right" width={18} height={18} />
         </button>
       )}
@@ -561,7 +547,7 @@ export function ProductRow({ products, promo }) {
               aria-hidden={copyIdx > 0}
             >
               {slides.map((s) => (
-                <div key={`${copyIdx}-${s.key}`} className={`products-slide ${s.key === 'promo' ? 'is-promo' : ''}`}>
+                <div key={`${copyIdx}-${s.key}`} className={`products-slide ${s.slideClass || ''}`.trim()}>
                   {s.node}
                 </div>
               ))}
@@ -571,12 +557,30 @@ export function ProductRow({ products, promo }) {
       </div>
 
       {slides.length > 1 && (
-        <button type="button" className="products-arrow next" onClick={() => stepBy(1)} aria-label="المنتج التالي">
+        <button type="button" className="products-arrow next" onClick={() => stepBy(1)} aria-label={nextLabel}>
           <IconChevron dir="left" width={18} height={18} />
         </button>
       )}
     </div>
   );
+}
+
+export function ProductRow({ products, promo }) {
+  if (products === undefined) {
+    return (
+      <div className="container grid-products" aria-busy="true">
+        {[0, 1, 2, 3].map((n) => <div key={n} className="skeleton" />)}
+      </div>
+    );
+  }
+  if (!products.length) return null;
+
+  const slides = [
+    ...(promo ? [{ key: 'promo', slideClass: 'is-promo', node: promo }] : []),
+    ...products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> })),
+  ];
+
+  return <InfiniteCardSlider slides={slides} prevLabel="المنتج السابق" nextLabel="المنتج التالي" />;
 }
 
 export function PromoCard() {
@@ -895,6 +899,21 @@ export function CollectionTiles({ fallbackProducts = [] }) {
 }
 
 export function Testimonials({ reviews = [] }) {
+  const slides = reviews.map((r, i) => ({
+    key: r.id || `${r.name}-${i}`,
+    slideClass: 'is-review',
+    node: (
+      <figure className="review">
+        <Stars value={r.rating} />
+        <blockquote>"{r.text}"</blockquote>
+        <figcaption>
+          <b>{r.name}</b> <span className="muted">— {r.city}</span>
+          <small className="muted">{r.product} · {r.date}</small>
+        </figcaption>
+      </figure>
+    ),
+  }));
+
   return (
     <section className="section testimonials">
       <SectionTitle eyebrow="آراء عميلاتنا" title="محبوبة من آلاف العميلات" />
@@ -903,18 +922,12 @@ export function Testimonials({ reviews = [] }) {
         <Stars value={5} />
         <span className="muted">بناءً على 3,142 تقييم</span>
       </div>
-      <div className="container reviews-grid">
-        {reviews.map((r) => (
-          <figure key={r.name} className="review">
-            <Stars value={r.rating} />
-            <blockquote>"{r.text}"</blockquote>
-            <figcaption>
-              <b>{r.name}</b> <span className="muted">— {r.city}</span>
-              <small className="muted">{r.product} · {r.date}</small>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      <InfiniteCardSlider
+        slides={slides}
+        extraClass="reviews-slider"
+        prevLabel="التقييم السابق"
+        nextLabel="التقييم التالي"
+      />
     </section>
   );
 }
