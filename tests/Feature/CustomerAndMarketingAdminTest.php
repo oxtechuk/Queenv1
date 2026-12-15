@@ -100,7 +100,7 @@ class CustomerAndMarketingAdminTest extends TestCase
 
         Livewire::test(ViewCustomer::class, ['record' => $customer->getRouteKey()])->assertOk();
 
-        $this->get('/admin/customers/'.$this->admin->id)->assertNotFound();
+        $this->get('/lunchlab/customers/'.$this->admin->id)->assertNotFound();
     }
 
     public function test_bulk_approval_updates_the_product_rating(): void

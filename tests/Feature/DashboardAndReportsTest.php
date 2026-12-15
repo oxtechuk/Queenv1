@@ -43,7 +43,7 @@ class DashboardAndReportsTest extends TestCase
     {
         $this->actingAs(User::factory()->staff()->create());
 
-        $this->get('/admin')->assertOk();
+        $this->get('/lunchlab')->assertOk();
 
         $filters = ['preset' => '7d'];
 
@@ -63,7 +63,7 @@ class DashboardAndReportsTest extends TestCase
     {
         $this->actingAs(User::factory()->staff()->create());
 
-        $this->get('/admin')
+        $this->get('/lunchlab')
             ->assertOk()
             ->assertSee('عباية زين')
             ->assertDontSee('fonts.googleapis.com');

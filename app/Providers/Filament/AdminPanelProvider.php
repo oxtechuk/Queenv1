@@ -34,7 +34,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('lunchlab')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->brandName(fn (): string => StoreSettings::get()['nameEn'] ?? 'Queen Souhaila')
@@ -44,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ->font('Alexandria', provider: LocalFontProvider::class)
             ->serifFont('Cormorant Garamond', provider: LocalFontProvider::class)
             ->spa()
-            ->spaUrlExceptions(fn (): array => [url('/admin/locale/*'), url('/admin/orders/*/invoice')])
+            ->spaUrlExceptions(fn (): array => [url('/lunchlab/locale/*'), url('/lunchlab/orders/*/invoice')])
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')
             ->sidebarCollapsibleOnDesktop()

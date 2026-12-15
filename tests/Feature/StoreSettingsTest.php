@@ -97,10 +97,10 @@ class StoreSettingsTest extends TestCase
     public function test_raw_settings_screen_is_for_super_admins_only(): void
     {
         $this->actingAs(User::factory()->staff('store_manager')->create());
-        $this->get('/admin/settings')->assertForbidden();
+        $this->get('/lunchlab/settings')->assertForbidden();
 
         $this->actingAs(User::factory()->staff()->create());
-        $this->get('/admin/settings')->assertOk();
+        $this->get('/lunchlab/settings')->assertOk();
     }
 
     public function test_demo_seeder_admin_can_enter_the_panel(): void

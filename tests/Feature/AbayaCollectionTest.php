@@ -28,7 +28,7 @@ class AbayaCollectionTest extends TestCase
         $this->assertCount(7, $products);
 
         foreach ($products as $item) {
-            $this->assertSame(100.0, (float) $item['price']);
+            $this->assertSame(500.0, (float) $item['price']);
             $this->assertNull($item['compareAt']);
             $this->assertSame(['52', '54', '56', '58', '60'], $item['sizes']);
             $this->assertNotEmpty($item['care']);
@@ -39,10 +39,10 @@ class AbayaCollectionTest extends TestCase
             ->assertOk()
             ->assertExactJson(['52', '54', '56', '58', '60']);
 
-        $this->postJson('/api/coupons/validate', ['code' => 'QUEEN10', 'subtotal' => 100])
+        $this->postJson('/api/coupons/validate', ['code' => 'QUEEN10', 'subtotal' => 500])
             ->assertOk()
             ->assertJsonPath('valid', true)
-            ->assertJsonPath('discount', 10);
+            ->assertJsonPath('discount', 50);
 
         $this->getJson('/api/settings')
             ->assertOk()
@@ -60,7 +60,9 @@ class AbayaCollectionTest extends TestCase
         $this->assertCount(10, $categories);
         foreach ($categories as $category) {
             $this->assertNotEmpty($category['image'], "Missing image for category {$category['slug']}");
+            $this->assertStringContainsString('/storage/products/catalog/', (string) $category['image']);
         }
+        Storage::disk('public')->assertExists('products/catalog/burgundy-rose-embroidered-abaya.webp');
 
         $this->postJson('/api/orders', [
             'customer' => [
@@ -81,6 +83,6 @@ class AbayaCollectionTest extends TestCase
             'couponCode' => 'QUEEN10',
         ])
             ->assertCreated()
-            ->assertJsonPath('total', 110);
+            ->assertJsonPath('total', 470);
     }
 }

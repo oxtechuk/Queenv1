@@ -60,7 +60,7 @@ class AdminPanelAppearanceTest extends TestCase
         Setting::query()->create(['key' => 'appearance', 'value' => ['preset' => 'burgundy']]);
 
         $this->actingAs($this->admin())
-            ->get('/admin')
+            ->get('/lunchlab')
             ->assertOk()
             ->assertSee('--qs-primary:#641316', false);
     }
@@ -68,7 +68,7 @@ class AdminPanelAppearanceTest extends TestCase
     public function test_non_admin_cannot_open_panel(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'customer']))
-            ->get('/admin')
+            ->get('/lunchlab')
             ->assertForbidden();
     }
 

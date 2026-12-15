@@ -169,7 +169,7 @@ class OrderAdminTest extends TestCase
     public function test_orders_cannot_be_created_from_the_panel(): void
     {
         $this->actingAs($this->admin)
-            ->get('/admin/orders/create')
+            ->get('/lunchlab/orders/create')
             ->assertNotFound();
     }
 

@@ -31,7 +31,7 @@ class AdminAccessTest extends TestCase
     public function test_staff_account_without_a_role_cannot_enter_the_panel(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->get('/admin')
+            ->get('/lunchlab')
             ->assertForbidden();
     }
 
@@ -50,13 +50,13 @@ class AdminAccessTest extends TestCase
         $this->actingAs(User::factory()->staff('order_staff')->create());
         $product = Product::query()->create(['code' => 'P1', 'slug' => 'p1', 'name_ar' => 'عباية', 'price' => 300]);
 
-        $this->get('/admin/orders')->assertOk();
-        $this->get('/admin/products')->assertOk();
-        $this->get('/admin/products/create')->assertForbidden();
-        $this->get("/admin/products/{$product->id}/edit")->assertForbidden();
-        $this->get('/admin/coupons')->assertForbidden();
-        $this->get('/admin/staff')->assertForbidden();
-        $this->get('/admin/appearance')->assertForbidden();
+        $this->get('/lunchlab/orders')->assertOk();
+        $this->get('/lunchlab/products')->assertOk();
+        $this->get('/lunchlab/products/create')->assertForbidden();
+        $this->get("/lunchlab/products/{$product->id}/edit")->assertForbidden();
+        $this->get('/lunchlab/coupons')->assertForbidden();
+        $this->get('/lunchlab/staff')->assertForbidden();
+        $this->get('/lunchlab/appearance')->assertForbidden();
     }
 
     public function test_view_only_staff_get_no_delete_or_bulk_edit_actions(): void
@@ -160,7 +160,7 @@ class AdminAccessTest extends TestCase
         $peopleRole->givePermissionTo(['staff.view', 'staff.create', 'staff.update', 'staff.delete']);
         $this->actingAs(User::factory()->staff('people_ops')->create());
 
-        $this->get("/admin/staff/{$owner->id}/edit")->assertForbidden();
+        $this->get("/lunchlab/staff/{$owner->id}/edit")->assertForbidden();
 
         Livewire::test(CreateStaff::class)
             ->fillForm([
@@ -206,7 +206,7 @@ class AdminAccessTest extends TestCase
     {
         $this->actingAs(User::factory()->staff()->create());
 
-        $this->get('/admin/roles/'.Role::findByName(AdminPermissions::SUPER_ADMIN)->id.'/edit')->assertForbidden();
+        $this->get('/lunchlab/roles/'.Role::findByName(AdminPermissions::SUPER_ADMIN)->id.'/edit')->assertForbidden();
     }
 
     public function test_changes_are_recorded_in_the_activity_log(): void

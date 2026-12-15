@@ -54,7 +54,7 @@ export default function App() {
           telephone: phone,
           email,
           currenciesAccepted: STORE.currencyCode,
-          priceRange: 'AED 100',
+          priceRange: 'AED 500',
           address: { '@type': 'PostalAddress', addressCountry: 'AE' },
           areaServed: { '@type': 'Country', name: 'United Arab Emirates' },
           sameAs,

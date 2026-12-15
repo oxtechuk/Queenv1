@@ -7,15 +7,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/admin/locale/{locale}', function (Request $request, string $locale): RedirectResponse {
+Route::get('/lunchlab/locale/{locale}', function (Request $request, string $locale): RedirectResponse {
     abort_unless(in_array($locale, SetAdminLocale::SUPPORTED_LOCALES, true), 404);
 
     $request->session()->put(SetAdminLocale::SESSION_KEY, $locale);
 
-    return redirect()->back(fallback: '/admin');
+    return redirect()->back(fallback: '/lunchlab');
 })->name('admin.locale.switch');
 
-Route::get('/admin/orders/{order}/invoice', OrderInvoiceController::class)
+Route::get('/lunchlab/orders/{order}/invoice', OrderInvoiceController::class)
     ->middleware(SetAdminLocale::class)
     ->name('admin.orders.invoice');
 
@@ -36,4 +36,4 @@ Route::get('/{any?}', function () {
     return response(file_get_contents($entry), 200, [
         'Content-Type' => 'text/html; charset=UTF-8',
     ]);
-})->where('any', '^(?!api|admin|storage|up|livewire|storefront|images|payments).*');
+})->where('any', '^(?!api|lunchlab|storage|up|livewire|storefront|images|payments).*');

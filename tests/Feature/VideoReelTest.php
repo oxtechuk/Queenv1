@@ -68,11 +68,11 @@ class VideoReelTest extends TestCase
         $admin = User::query()->where('email', 'admin@queensouhaila.com')->firstOrFail();
 
         $this->actingAs($admin)
-            ->get('/admin/video-reels')
+            ->get('/lunchlab/video-reels')
             ->assertOk();
 
         $this->actingAs($admin)
-            ->get('/admin/video-reels/create')
+            ->get('/lunchlab/video-reels/create')
             ->assertOk();
     }
 }

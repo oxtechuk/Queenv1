@@ -225,21 +225,21 @@ class AbayaCollectionSeeder extends Seeder
             }
 
             $categories = [
-                'new' => ['name_ar' => 'وصل حديثاً', 'name_en' => 'New In', 'color_key' => 'maroon', 'image' => 'burgundy-1.jpg'],
-                'best-sellers' => ['name_ar' => 'الأكثر مبيعاً', 'name_en' => 'Best Sellers', 'color_key' => 'black', 'image' => 'mocha-velvet-1.jpg'],
-                'abayas' => ['name_ar' => 'العباءات', 'name_en' => 'Abayas', 'color_key' => 'mocha', 'image' => 'black-velvet-1.jpg'],
-                'embroidered' => ['name_ar' => 'عبايات مطرزة', 'name_en' => 'Embroidered Abayas', 'color_key' => 'cream', 'image' => 'navy-beaded-1.jpg'],
-                'open' => ['name_ar' => 'عبايات مفتوحة', 'name_en' => 'Open Abayas', 'color_key' => 'plum', 'image' => 'cream-lace-1.jpg'],
-                'occasions' => ['name_ar' => 'عبايات مناسبات', 'name_en' => 'Occasion Abayas', 'color_key' => 'maroon', 'image' => 'grey-gold-1.jpg'],
-                'daily' => ['name_ar' => 'عبايات يومية', 'name_en' => 'Everyday Abayas', 'color_key' => 'grey', 'image' => 'mauve-gold-1.jpg'],
-                'hijab' => ['name_ar' => 'الطرح والشيلات', 'name_en' => 'Hijabs & Shawls', 'color_key' => 'black', 'image' => 'mocha-velvet-4.jpg'],
-                'sets' => ['name_ar' => 'الأطقم', 'name_en' => 'Sets', 'color_key' => 'maroon', 'image' => 'burgundy-2.jpg'],
-                'sale' => ['name_ar' => 'تخفيضات', 'name_en' => 'Sale', 'color_key' => 'black', 'image' => 'black-velvet-2.jpg'],
+                'new' => ['name_ar' => 'وصل حديثاً', 'name_en' => 'New In', 'color_key' => 'maroon', 'image' => 'mint-pearl-batwing-abaya.webp'],
+                'best-sellers' => ['name_ar' => 'الأكثر مبيعاً', 'name_en' => 'Best Sellers', 'color_key' => 'black', 'image' => 'umbrella-pocket-abaya.webp'],
+                'abayas' => ['name_ar' => 'العباءات', 'name_en' => 'Abayas', 'color_key' => 'mocha', 'image' => 'beige-pearl-open-abaya.webp'],
+                'embroidered' => ['name_ar' => 'عبايات مطرزة', 'name_en' => 'Embroidered Abayas', 'color_key' => 'cream', 'image' => 'burgundy-rose-embroidered-abaya.webp'],
+                'open' => ['name_ar' => 'عبايات مفتوحة', 'name_en' => 'Open Abayas', 'color_key' => 'plum', 'image' => 'sage-zoom-tie-abaya.webp'],
+                'occasions' => ['name_ar' => 'عبايات مناسبات', 'name_en' => 'Occasion Abayas', 'color_key' => 'maroon', 'image' => 'crystal-evening-gown.webp'],
+                'daily' => ['name_ar' => 'عبايات يومية', 'name_en' => 'Everyday Abayas', 'color_key' => 'grey', 'image' => 'navy-turtleneck-abaya.webp'],
+                'hijab' => ['name_ar' => 'الطرح والشيلات', 'name_en' => 'Hijabs & Shawls', 'color_key' => 'black', 'image' => 'double-chiffon-khimar.webp'],
+                'sets' => ['name_ar' => 'الأطقم', 'name_en' => 'Sets', 'color_key' => 'maroon', 'image' => 'satin-crystal-kaftan-set.webp'],
+                'sale' => ['name_ar' => 'تخفيضات', 'name_en' => 'Sale', 'color_key' => 'black', 'image' => 'red-petals-tulle-abaya.webp'],
             ];
 
             foreach ($categories as $slug => $cat) {
-                $storagePath = self::STORAGE_DIRECTORY.'/'.$cat['image'];
-                $sourcePath = self::PHOTO_DIRECTORY.'/'.$cat['image'];
+                $storagePath = CatalogPhotosSeeder::STORAGE_DIRECTORY.'/'.$cat['image'];
+                $sourcePath = CatalogPhotosSeeder::PHOTO_DIRECTORY.'/'.$cat['image'];
                 if (is_file($sourcePath) && ! Storage::disk('public')->exists($storagePath)) {
                     Storage::disk('public')->put($storagePath, (string) file_get_contents($sourcePath));
                 }
@@ -257,7 +257,12 @@ class AbayaCollectionSeeder extends Seeder
                     ]
                 );
 
-                if (! $category->image || $category->image === 'categories/'.$slug.'.webp' || ! Storage::disk('public')->exists($category->image)) {
+                if (
+                    ! $category->image
+                    || $category->image === 'categories/'.$slug.'.webp'
+                    || str_starts_with($category->image, self::STORAGE_DIRECTORY.'/')
+                    || ! Storage::disk('public')->exists($category->image)
+                ) {
                     $category->update(['image' => $storagePath]);
                 }
             }
@@ -309,7 +314,7 @@ class AbayaCollectionSeeder extends Seeder
                         'care_en' => $careEn,
                         'kind' => 'abaya',
                         'fabric_id' => $fabric->id,
-                        'price' => 100,
+                        'price' => 500,
                         'compare_at_price' => null,
                         'sale_price' => null,
                         'sale_starts_at' => null,
@@ -348,7 +353,7 @@ class AbayaCollectionSeeder extends Seeder
                 }
             }
 
-            // 10% discount coupon: QUEEN10 (no minimum subtotal so it works on 100 AED orders).
+            // 10% discount coupon: QUEEN10 (no minimum subtotal so it applies cleanly to all orders).
             Coupon::query()->updateOrCreate(
                 ['code' => 'QUEEN10'],
                 [
@@ -387,7 +392,7 @@ class AbayaCollectionSeeder extends Seeder
                 'announcements' => [
                     'شحن ثابت لجميع إمارات الدولة بـ 20 د.إ',
                     'خصم 10% على جميع العبايات بكود QUEEN10',
-                    'جميع العبايات بسعر 100 د.إ لفترة محدودة — مقاسات من 52 إلى 60',
+                    'جميع العبايات بسعر 500 د.إ — مقاسات من 52 إلى 60',
                 ],
                 'paymentMethods' => StoreSettings::PAYMENT_METHODS,
             ]);
@@ -439,7 +444,7 @@ class AbayaCollectionSeeder extends Seeder
                     'city' => 'رأس الخيمة',
                     'rating' => 5,
                     'date' => '2026-12-14',
-                    'body' => 'المخمل الأسود مع التول والتحديد الأبيض قصتها تجنن وتطوّل الجسم، والسعر 100 درهم فرصة لا تتعوض.',
+                    'body' => 'المخمل الأسود مع التول والتحديد الأبيض قصتها تجنن وتطوّل الجسم، والخامة والتفصيل يستاهلون كل درهم.',
                 ],
                 [
                     'code' => 'QS307',
