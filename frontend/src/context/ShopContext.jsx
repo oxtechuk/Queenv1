@@ -54,6 +54,7 @@ export function ShopProvider({ children }) {
   const [menu, setMenu] = useState(MENU);
   const [colors, setColors] = useState(DEFAULT_COLORS);
   const [sizes, setSizes] = useState(SIZES);
+  const [catalogLoading, setCatalogLoading] = useState(true);
 
   useEffect(() => {
     save('qs_cart', cart);
@@ -80,6 +81,7 @@ export function ShopProvider({ children }) {
       if (m.status === 'fulfilled' && Array.isArray(m.value) && m.value.length) setMenu(m.value);
       if (col.status === 'fulfilled' && Array.isArray(col.value) && col.value.length) setColors(col.value);
       if (sz.status === 'fulfilled' && Array.isArray(sz.value) && sz.value.length) setSizes(sz.value);
+      setCatalogLoading(false);
     });
     return () => {
       active = false;
@@ -272,8 +274,9 @@ export function ShopProvider({ children }) {
       menu,
       colors,
       sizes,
+      catalogLoading,
     };
-  }, [cart, wishlist, cartOpen, toast, coupon, user, settings, categories, menu, colors, sizes]);
+  }, [cart, wishlist, cartOpen, toast, coupon, user, settings, categories, menu, colors, sizes, catalogLoading]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

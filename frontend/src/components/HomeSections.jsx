@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AbayaArt from './AbayaArt';
+import LazyImage from './LazyImage';
 import ProductCard from './ProductCard';
 import Stars from './Stars';
 import { IconChevron, IconTruck, IconShield, IconReturn, IconStar } from './Icons';
@@ -14,7 +15,8 @@ const DEFAULT_SLIDES = [
 ];
 
 export function HeroSlider() {
-  const [slides, setSlides] = useState(DEFAULT_SLIDES);
+  const [slides, setSlides] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [i, setI] = useState(0);
   const timer = useRef();
   const activeIndex = slides.length ? i % slides.length : 0;
@@ -24,7 +26,8 @@ export function HeroSlider() {
     let active = true;
     getBanners()
       .then((list) => {
-        if (active && Array.isArray(list) && list.length) {
+        if (!active) return;
+        if (Array.isArray(list) && list.length) {
           setSlides(list.map((b) => ({
             img: b.image || null,
             imgMobile: b.imageMobile && b.imageMobile !== b.image ? b.imageMobile : null,
@@ -32,9 +35,16 @@ export function HeroSlider() {
             alt: b.alt || '',
             to: b.link || '/collections/abayas',
           })));
+        } else {
+          setSlides(DEFAULT_SLIDES);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setSlides(DEFAULT_SLIDES);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -45,6 +55,14 @@ export function HeroSlider() {
     timer.current = setInterval(() => setI((x) => (x + 1) % slides.length), 6000);
     return () => clearInterval(timer.current);
   }, [slides.length]);
+
+  if (loading) {
+    return (
+      <section className="hero" aria-busy="true" aria-label="جاري تحميل العرض الرئيسي">
+        <div className="hero-skeleton skeleton" />
+      </section>
+    );
+  }
 
   return (
     <section className="hero" aria-roledescription="carousel">
@@ -71,7 +89,7 @@ export function HeroSlider() {
             ) : (
               <picture>
                 {s.imgMobile && <source media="(max-width: 860px)" srcSet={s.imgMobile} />}
-                <img src={s.img} alt={s.alt} loading={idx === 0 ? 'eager' : 'lazy'} fetchpriority={idx === 0 ? 'high' : 'auto'} />
+                <LazyImage src={s.img} alt={s.alt} loading={idx === 0 ? 'eager' : 'lazy'} fetchpriority={idx === 0 ? 'high' : 'auto'} />
               </picture>
             )}
           </Link>
@@ -100,7 +118,7 @@ function pickCategoryProductImage(slug, idx, fallbackProducts = []) {
 }
 
 export function CategoryCircles({ fallbackProducts = [] }) {
-  const { categories, colors } = useShop();
+  const { categories, colors, catalogLoading } = useShop();
   const items = ['sets', 'best-sellers', 'abayas', 'new', 'embroidered', 'hijab', 'occasions', 'sale'];
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c]));
   const visibleCats = items.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean);
@@ -117,6 +135,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
   const [repeatCount, setRepeatCount] = useState(4);
 
   useEffect(() => {
+    if (catalogLoading) return undefined;
     const updateMetrics = () => {
       const vp = viewportRef.current;
       const grp = groupRef.current;
@@ -136,10 +155,10 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     if (viewportRef.current) ro.observe(viewportRef.current);
     if (groupRef.current) ro.observe(groupRef.current);
     return () => ro.disconnect();
-  }, [visibleCats.length]);
+  }, [visibleCats.length, catalogLoading]);
 
   useEffect(() => {
-    if (!visibleCats.length) return undefined;
+    if (catalogLoading || !visibleCats.length) return undefined;
     const reducedMotion = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -175,7 +194,22 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [visibleCats.length]);
+  }, [visibleCats.length, catalogLoading]);
+
+  if (catalogLoading) {
+    return (
+      <section className="section circles-section" aria-busy="true" aria-label="جاري تحميل الأقسام">
+        <div className="container circles circles-loading">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="circle">
+              <span className="circle-img circle-skeleton skeleton" />
+              <span className="circle-skeleton-line skeleton" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   if (!visibleCats.length) return null;
 
@@ -297,7 +331,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                     >
                       <span className="circle-img">
                         {imgSrc ? (
-                          <img
+                          <LazyImage
                             src={imgSrc}
                             alt={cat.name}
                             loading="lazy"
@@ -807,7 +841,7 @@ export function VideoReels({ fallbackProducts = [] }) {
                       )}
                     </>
                   ) : thumb ? (
-                    <img src={thumb} alt={item.title || ''} loading="lazy" />
+                    <LazyImage src={thumb} alt={item.title || ''} loading="lazy" />
                   ) : (
                     <AbayaArt
                       color={item.product?.color?.hex || '#141414'}
@@ -845,7 +879,7 @@ export function VideoReels({ fallbackProducts = [] }) {
             </div>
             <div className="reel-product-thumb">
               {product.image ? (
-                <img src={product.image} alt={product.name} />
+                <LazyImage src={product.image} alt={product.name} loading="lazy" />
               ) : (
                 <AbayaArt color={product.color?.hex || '#141414'} trim={product.trim} kind={product.kind} />
               )}
@@ -860,7 +894,7 @@ export function VideoReels({ fallbackProducts = [] }) {
 }
 
 export function CollectionTiles({ fallbackProducts = [] }) {
-  const { colors, categories } = useShop();
+  const { colors, categories, catalogLoading } = useShop();
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c.hex]));
   const imageOf = (slug) => categories.find((c) => c.slug === slug)?.image;
   const tiles = [
@@ -869,6 +903,13 @@ export function CollectionTiles({ fallbackProducts = [] }) {
     { slug: 'daily', title: 'إطلالات يومية', color: colorMap.mocha || '#7A6650' },
     { slug: 'hijab', title: 'الشيلات', color: colorMap.black || '#141414', kind: 'hijab' },
   ];
+  if (catalogLoading) {
+    return (
+      <div className="container tiles" aria-busy="true">
+        {tiles.map((t) => <div key={t.slug} className="tile skeleton" aria-hidden="true" />)}
+      </div>
+    );
+  }
   return (
     <div className="container tiles">
       {tiles.map((t, idx) => {
@@ -877,7 +918,7 @@ export function CollectionTiles({ fallbackProducts = [] }) {
         return (
           <Link key={t.slug} to={`/collections/${t.slug}`} className="tile">
             {image ? (
-              <img
+              <LazyImage
                 src={image}
                 alt={t.title}
                 loading="lazy"
@@ -898,7 +939,17 @@ export function CollectionTiles({ fallbackProducts = [] }) {
   );
 }
 
-export function Testimonials({ reviews = [] }) {
+export function Testimonials({ reviews }) {
+  if (reviews === undefined) {
+    return (
+      <section className="section testimonials" aria-busy="true">
+        <SectionTitle eyebrow="آراء عميلاتنا" title="محبوبة من آلاف العميلات" />
+        <div className="container reviews-grid">
+          {[0, 1, 2, 3].map((n) => <div key={n} className="review-skeleton skeleton" />)}
+        </div>
+      </section>
+    );
+  }
   const slides = reviews.map((r, i) => ({
     key: r.id || `${r.name}-${i}`,
     slideClass: 'is-review',

@@ -57,7 +57,7 @@ export default function Home() {
         </section>
       )}
 
-      <Testimonials reviews={reviews.data || []} />
+      <Testimonials reviews={reviews.loading ? undefined : (reviews.data || [])} />
       <Newsletter />
     </>
   );

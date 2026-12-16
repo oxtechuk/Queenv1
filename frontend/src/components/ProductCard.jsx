@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AbayaArt from './AbayaArt';
+import LazyImage from './LazyImage';
 import Stars from './Stars';
 import { IconHeart, IconBag } from './Icons';
 import { formatPrice, discountPercent } from '../config';
@@ -22,8 +23,8 @@ export default function ProductCard({ product }) {
         <Link to={url} className="card-img" aria-label={product.name}>
           {frontImg ? (
             <>
-              <img src={frontImg.url} alt={frontImg.alt || product.name} className="img-a" />
-              <img src={detailImg.url} alt="" className="img-b" />
+              <LazyImage src={frontImg.url} alt={frontImg.alt || product.name} className="img-a" loading="lazy" />
+              <LazyImage src={detailImg.url} alt="" className="img-b" loading="lazy" />
             </>
           ) : (
             <>
