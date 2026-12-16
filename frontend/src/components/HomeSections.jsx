@@ -196,6 +196,27 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     return () => cancelAnimationFrame(rafId);
   }, [visibleCats.length, catalogLoading]);
 
+  const finishDrag = () => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    if (d.moved && Math.abs(d.velocity) > 0.08) {
+      pendingStepRef.current += d.velocity * 180;
+    }
+    d.active = false;
+    setTimeout(() => {
+      didDragRef.current = false;
+    }, 0);
+  };
+
+  useEffect(() => {
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    return () => {
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+    };
+  }, []);
+
   if (catalogLoading) {
     return (
       <section className="section circles-section" aria-busy="true" aria-label="جاري تحميل الأقسام">
@@ -252,27 +273,6 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     d.lastX = e.clientX;
   };
 
-  const onPointerUp = () => {
-    const d = dragRef.current;
-    if (!d.active) return;
-    if (d.moved && Math.abs(d.velocity) > 0.08) {
-      pendingStepRef.current += d.velocity * 180;
-    }
-    d.active = false;
-    setTimeout(() => {
-      didDragRef.current = false;
-    }, 0);
-  };
-
-  useEffect(() => {
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
-    return () => {
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-    };
-  }, []);
-
   return (
     <section className="section circles-section" aria-roledescription="carousel" aria-label="الأقسام">
       <div
@@ -304,8 +304,8 @@ export function CategoryCircles({ fallbackProducts = [] }) {
           className="circles-viewport"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
         >
           <div ref={trackRef} className="circles-track">
             {Array.from({ length: repeatCount }).map((_, copyIdx) => (
