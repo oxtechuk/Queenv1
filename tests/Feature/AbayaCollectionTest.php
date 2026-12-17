@@ -23,9 +23,11 @@ class AbayaCollectionTest extends TestCase
         $this->assertDatabaseMissing('products', ['code' => 'OLD1']);
         Storage::disk('public')->assertExists('products/collection/burgundy-1.jpg');
         Storage::disk('public')->assertExists('products/collection/navy-beaded-5.jpg');
+        Storage::disk('public')->assertExists('products/collection/lilac-lace-1.jpg');
+        Storage::disk('public')->assertExists('products/collection/camel-trench-1.jpg');
 
         $products = $this->getJson('/api/products?perPage=20')->assertOk()->json('items');
-        $this->assertCount(7, $products);
+        $this->assertCount(13, $products);
 
         foreach ($products as $item) {
             $this->assertSame(500.0, (float) $item['price']);
