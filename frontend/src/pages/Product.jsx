@@ -177,7 +177,6 @@ export default function Product() {
           </div>
 
           <div className="pinfo">
-            <span className="vendor">كوين سهيلة</span>
             <h1>{product.name}</h1>
             <div className="row gap">
               <span className="muted">رقم الموديل: {product.code}</span>
@@ -213,7 +212,7 @@ export default function Product() {
             <div className="option">
               <div className="row-between">
                 <p>المقاس: <b>{size || '—'}</b></p>
-                <a className="link-btn" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">لستِ متأكدة؟ أرسلي لنا طولك</a>
+                <a className="link-btn" href={waUrl(whatsapp)} target="_blank" rel="noopener noreferrer">لستِ متأكدة؟ أرسلي لنا طولك</a>
               </div>
               <div className="chips">
                 {product.sizes.map((s) => {
@@ -253,7 +252,7 @@ export default function Product() {
             </a>
 
             <ul className="perks">
-              <li><IconTruck /> يتم الشحن خلال يومي عمل — التوصيل 2-5 أيام</li>
+              <li><IconTruck /> يتم الشحن والتوصيل خلال أسبوع عمل</li>
               <li><IconShield /> ضمان الجودة: استبدال مجاني للقطع التالفة</li>
               <li><IconReturn /> استرجاع واستبدال خلال 14 يوم</li>
             </ul>

@@ -129,8 +129,9 @@ export function CategoryCircles({ fallbackProducts = [] }) {
   const offsetRef = useRef(0);
   const groupWidthRef = useRef(0);
   const pausedRef = useRef(false);
+  const pauseUntilRef = useRef(0);
   const pendingStepRef = useRef(0);
-  const dragRef = useRef({ active: false, startX: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
+  const dragRef = useRef({ active: false, startX: 0, startY: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
   const didDragRef = useRef(false);
   const [repeatCount, setRepeatCount] = useState(4);
 
@@ -140,7 +141,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
       const vp = viewportRef.current;
       const grp = groupRef.current;
       if (!vp || !grp) return;
-      const gw = grp.getBoundingClientRect().width;
+      const gw = grp.scrollWidth || grp.getBoundingClientRect().width;
       const vw = vp.getBoundingClientRect().width;
       if (gw > 0) {
         groupWidthRef.current = gw;
@@ -164,20 +165,21 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 
     let rafId = 0;
     let lastTs = performance.now();
-    const speedPxPerSec = 34;
 
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const gw = groupWidthRef.current;
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 680;
+      const speedPxPerSec = isNarrow ? 20 : 28;
 
       if (gw > 0 && trackRef.current) {
         if (!dragRef.current.active) {
-          if (!pausedRef.current && !reducedMotion) {
+          if (!pausedRef.current && !reducedMotion && Date.now() >= pauseUntilRef.current) {
             offsetRef.current += speedPxPerSec * dt;
           }
           if (Math.abs(pendingStepRef.current) > 0.2) {
-            const delta = pendingStepRef.current * Math.min(1, dt * 10);
+            const delta = pendingStepRef.current * Math.min(1, dt * 7);
             offsetRef.current += delta;
             pendingStepRef.current -= delta;
           } else {
@@ -200,9 +202,10 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     const d = dragRef.current;
     if (!d.active) return;
     if (d.moved && Math.abs(d.velocity) > 0.08) {
-      pendingStepRef.current += d.velocity * 180;
+      pendingStepRef.current += Math.max(-200, Math.min(200, d.velocity * 90));
     }
     d.active = false;
+    pauseUntilRef.current = Date.now() + 4500;
     setTimeout(() => {
       didDragRef.current = false;
     }, 0);
@@ -238,6 +241,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     const firstCircle = groupRef.current?.querySelector('.circle');
     const gap = groupRef.current ? parseFloat(getComputedStyle(groupRef.current).columnGap || '22') : 22;
     const step = firstCircle ? firstCircle.getBoundingClientRect().width + gap : 134;
+    pauseUntilRef.current = Date.now() + 4500;
     pendingStepRef.current += dir * step;
   };
 
@@ -246,6 +250,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     dragRef.current = {
       active: true,
       startX: e.clientX,
+      startY: e.clientY,
       lastX: e.clientX,
       moved: false,
       velocity: 0,
@@ -253,20 +258,30 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     };
     didDragRef.current = false;
     pendingStepRef.current = 0;
+    pauseUntilRef.current = Date.now() + 4500;
   };
 
   const onPointerMove = (e) => {
     const d = dragRef.current;
     if (!d.active) return;
     const dx = e.clientX - d.lastX;
-    if (!d.moved && Math.abs(e.clientX - d.startX) > 6) {
-      d.moved = true;
-      didDragRef.current = true;
+    if (!d.moved) {
+      const totalDx = Math.abs(e.clientX - d.startX);
+      const totalDy = Math.abs(e.clientY - d.startY);
+      if (totalDy > 6 && totalDy > totalDx) {
+        d.active = false;
+        return;
+      }
+      if (totalDx > 6) {
+        d.moved = true;
+        didDragRef.current = true;
+      }
     }
     if (d.moved) {
       const now = performance.now();
-      const dt = Math.max(1, now - d.lastTime);
-      d.velocity = dx / dt;
+      const dt = Math.max(8, now - d.lastTime);
+      const rawVel = Math.max(-0.45, Math.min(0.45, dx / dt));
+      d.velocity = d.velocity * 0.55 + rawVel * 0.45;
       d.lastTime = now;
       offsetRef.current += dx;
     }
@@ -395,7 +410,8 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
   const targetOffsetRef = useRef(0);
   const groupWidthRef = useRef(0);
   const pausedRef = useRef(false);
-  const dragRef = useRef({ active: false, startX: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
+  const pauseUntilRef = useRef(0);
+  const dragRef = useRef({ active: false, startX: 0, startY: 0, lastX: 0, moved: false, velocity: 0, lastTime: 0 });
   const didDragRef = useRef(false);
   const [repeatCount, setRepeatCount] = useState(2);
 
@@ -407,10 +423,28 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
       if (!vp) return;
       const vw = vp.getBoundingClientRect().width;
       if (vw > 0) {
+        const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const isNarrow = w <= 520;
+        const isMobile = w <= 680;
+        const isTablet = w <= 960;
+        const gap = isMobile ? 12 : (isTablet ? 16 : 20);
+        const slidePx = isNarrow
+          ? Math.round(vw * 0.62)
+          : isMobile
+            ? Math.round((vw - gap) * 0.46)
+            : isTablet
+              ? Math.round((vw - gap * 2) / 3)
+              : Math.round((vw - gap * 3) / 4);
+        const promoPx = isNarrow ? Math.round(vw * 0.78) : isMobile ? Math.round(vw * 0.7) : slidePx;
+        const reviewPx = isNarrow ? Math.round(vw * 0.84) : isMobile ? Math.round(vw * 0.78) : slidePx;
+
         vp.style.setProperty('--slider-vp', `${vw}px`);
+        vp.style.setProperty('--slide-px', `${slidePx}px`);
+        vp.style.setProperty('--promo-px', `${promoPx}px`);
+        vp.style.setProperty('--review-px', `${reviewPx}px`);
       }
       if (grp) {
-        const gw = grp.getBoundingClientRect().width;
+        const gw = grp.scrollWidth || grp.getBoundingClientRect().width;
         if (gw > 0) {
           groupWidthRef.current = gw;
           const needed = Math.max(2, Math.ceil(vw / gw) + 1);
@@ -431,6 +465,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
     const firstCard = groupRef.current?.children?.[0];
     const gap = groupRef.current ? parseFloat(getComputedStyle(groupRef.current).columnGap || '20') : 20;
     const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 320;
+    pauseUntilRef.current = Date.now() + 7000;
     targetOffsetRef.current += dir * step;
   };
 
@@ -451,7 +486,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
         if (!dragRef.current.active) {
           const diff = targetOffsetRef.current - offsetRef.current;
           if (Math.abs(diff) > 0.25) {
-            offsetRef.current += diff * Math.min(1, dt * 8);
+            offsetRef.current += diff * Math.min(1, dt * 5.5);
           } else {
             offsetRef.current = targetOffsetRef.current;
           }
@@ -468,10 +503,13 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
     const autoTimer = reducedMotion
       ? null
       : setInterval(() => {
-          if (!pausedRef.current && !dragRef.current.active && groupWidthRef.current > 0) {
-            stepBy(1);
+          if (!pausedRef.current && !dragRef.current.active && Date.now() >= pauseUntilRef.current && groupWidthRef.current > 0) {
+            const firstCard = groupRef.current?.children?.[0];
+            const gap = groupRef.current ? parseFloat(getComputedStyle(groupRef.current).columnGap || '20') : 20;
+            const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 320;
+            targetOffsetRef.current += step;
           }
-        }, 3500);
+        }, 5500);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -484,11 +522,13 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
       const d = dragRef.current;
       if (!d.active) return;
       if (d.moved && Math.abs(d.velocity) > 0.08) {
-        targetOffsetRef.current = offsetRef.current + d.velocity * 180;
+        const impulse = Math.max(-220, Math.min(220, d.velocity * 90));
+        targetOffsetRef.current = offsetRef.current + impulse;
       } else {
         targetOffsetRef.current = offsetRef.current;
       }
       d.active = false;
+      pauseUntilRef.current = Date.now() + 7000;
       setTimeout(() => {
         didDragRef.current = false;
       }, 0);
@@ -509,12 +549,14 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
     dragRef.current = {
       active: true,
       startX: e.clientX,
+      startY: e.clientY,
       lastX: e.clientX,
       moved: false,
       velocity: 0,
       lastTime: performance.now(),
     };
     didDragRef.current = false;
+    pauseUntilRef.current = Date.now() + 7000;
     targetOffsetRef.current = offsetRef.current;
   };
 
@@ -522,14 +564,23 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
     const d = dragRef.current;
     if (!d.active) return;
     const dx = e.clientX - d.lastX;
-    if (!d.moved && Math.abs(e.clientX - d.startX) > 6) {
-      d.moved = true;
-      didDragRef.current = true;
+    if (!d.moved) {
+      const totalDx = Math.abs(e.clientX - d.startX);
+      const totalDy = Math.abs(e.clientY - d.startY);
+      if (totalDy > 6 && totalDy > totalDx) {
+        d.active = false;
+        return;
+      }
+      if (totalDx > 6) {
+        d.moved = true;
+        didDragRef.current = true;
+      }
     }
     if (d.moved) {
       const now = performance.now();
-      const dt = Math.max(1, now - d.lastTime);
-      d.velocity = dx / dt;
+      const dt = Math.max(8, now - d.lastTime);
+      const rawVel = Math.max(-0.4, Math.min(0.4, dx / dt));
+      d.velocity = d.velocity * 0.6 + rawVel * 0.4;
       d.lastTime = now;
       offsetRef.current += dx;
       targetOffsetRef.current = offsetRef.current;
@@ -630,7 +681,7 @@ export function PromoCard() {
 
 export function TrustStrip() {
   const items = [
-    { icon: <IconTruck />, title: 'شحن سريع', text: 'لجميع دول الخليج خلال 2-5 أيام' },
+    { icon: <IconTruck />, title: 'شحن سريع', text: 'لجميع الإمارات ودول الخليج خلال أسبوع عمل' },
     { icon: <IconShield />, title: 'جودة مضمونة', text: 'استبدال مجاني للقطع التالفة' },
     { icon: <IconReturn />, title: 'استرجاع سهل', text: 'خلال 14 يوم من الاستلام' },
     { icon: <IconStar width={22} height={22} />, title: 'تقييم 4.8', text: 'من أكثر من 3,000 عميلة' },
