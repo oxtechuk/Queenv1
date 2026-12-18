@@ -5,7 +5,6 @@ import { IconFilter, IconClose } from '../components/Icons';
 import { getProducts } from '../api';
 import { useAsync } from '../api/useAsync';
 import { useShop } from '../context/ShopContext';
-import { formatPrice } from '../config';
 
 /** Abaya categories offered as quick switches inside the filters panel. */
 const ABAYA_CATEGORY_SLUGS = ['abayas', 'daily', 'formal', 'occasions', 'embroidered', 'open', 'moroccan-caftans'];
@@ -184,13 +183,6 @@ export default function Collection({ search = false }) {
             </label>
           ))}
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>{t('maxPriceLabel')}: {formatPrice(maxPrice || 700)}</legend>
-        <input
-          type="range" min="50" max="700" step="10" value={maxPrice || 700}
-          onChange={(e) => update((n) => (e.target.value === '700' ? n.delete('max') : n.set('max', e.target.value)))}
-        />
       </fieldset>
       {activeCount > 0 && (
         <button className="link-btn" onClick={() => setParams(q ? { q } : {})}>{t('clearAllFilters', { n: activeCount })}</button>
