@@ -50,7 +50,7 @@ Route::get('/{any?}', function () {
             $inject = $preloadTags.'<script>window.__BOOTSTRAP__='.$json.';</script>';
             $html = str_replace('</head>', $inject.'</head>', $html);
         }
-    } catch (\Throwable) {
+    } catch (Throwable) {
         // Fallback cleanly to client-side fetching if bootstrap cannot be built.
     }
 
