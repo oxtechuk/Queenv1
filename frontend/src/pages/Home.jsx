@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { getProducts, getReviews } from '../api';
 import { useAsync } from '../api/useAsync';
 import {
-  HeroSlider, CategoryCircles, SectionTitle, ProductRow, PromoCard,
-  TrustStrip, VideoReels, CollectionTiles, Testimonials,
+  HeroSlider, CategoryCircles, SectionTitle, ProductRow, ProductGrid,
+  TrustStrip, VideoReels, Testimonials,
 } from '../components/HomeSections';
 import { Newsletter } from '../components/Footer';
 import { useShop } from '../context/ShopContext';
@@ -14,9 +14,8 @@ const rowItems = (state) => (state.loading ? undefined : state.data?.items || []
 export default function Home() {
   const { t } = useShop();
   const boot = typeof window !== 'undefined' ? window.__BOOTSTRAP__ || null : null;
-  const newArrivals = useAsync(() => getProducts({ category: 'new', perPage: 7 }), [], boot?.homeNew);
+  const newArrivals = useAsync(() => getProducts({ category: 'new', perPage: 12 }), [], boot?.homeNew);
   const best = useAsync(() => getProducts({ category: 'best-sellers', sort: 'best', perPage: 8 }), [], boot?.homeBest);
-  const hijab = useAsync(() => getProducts({ category: 'hijab', perPage: 4 }), [], boot?.homeHijab);
   const sale = useAsync(() => getProducts({ category: 'sale', perPage: 4 }), [], boot?.homeSale);
   const reviews = useAsync(getReviews, [], boot?.reviews);
 
@@ -30,7 +29,7 @@ export default function Home() {
 
       <section className="section">
         <SectionTitle eyebrow={t('newEyebrow')} title={t('newTitle')} />
-        <ProductRow products={rowItems(newArrivals)} promo={<PromoCard />} />
+        <ProductGrid products={rowItems(newArrivals)} limit={12} />
         <div className="center"><Link to="/collections/new" className="btn btn-outline">{t('discoverNew')}</Link></div>
       </section>
 
@@ -42,16 +41,6 @@ export default function Home() {
       </section>
 
       <VideoReels fallbackProducts={fallbackProducts} />
-
-      <section className="section">
-        <SectionTitle eyebrow={t('shopByCollection')} title={t('exploreCollections')} />
-        <CollectionTiles fallbackProducts={fallbackProducts} />
-      </section>
-
-      <section className="section alt">
-        <SectionTitle eyebrow={t('completeLook')} title={t('hijabSectionTitle')} link="/collections/hijab" linkText={t('viewAll')} />
-        <ProductRow products={rowItems(hijab)} />
-      </section>
 
       {hasSale && (
         <section className="section">

@@ -62,9 +62,8 @@ class StorefrontBootstrap
                 'banners' => SettingsController::buildBanners(),
                 'reels' => SettingsController::buildReels(),
                 'reviews' => $toArray(ReviewResource::collection($reviews)),
-                'homeNew' => $toArray(new ProductCollection($productQuery->paginate(['category' => 'new', 'perPage' => 7]))),
+                'homeNew' => $toArray(new ProductCollection($productQuery->paginate(['category' => 'new', 'perPage' => 12]))),
                 'homeBest' => $toArray(new ProductCollection($productQuery->paginate(['category' => 'best-sellers', 'sort' => 'best', 'perPage' => 8]))),
-                'homeHijab' => $toArray(new ProductCollection($productQuery->paginate(['category' => 'hijab', 'perPage' => 4]))),
                 'homeSale' => $toArray(new ProductCollection($productQuery->paginate(['category' => 'sale', 'perPage' => 4]))),
             ];
         });

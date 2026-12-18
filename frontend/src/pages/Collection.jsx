@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { IconFilter, IconClose } from '../components/Icons';
@@ -6,6 +6,9 @@ import { getProducts } from '../api';
 import { useAsync } from '../api/useAsync';
 import { useShop } from '../context/ShopContext';
 import { formatPrice } from '../config';
+
+/** Abaya categories offered as quick switches inside the filters panel. */
+const ABAYA_CATEGORY_SLUGS = ['abayas', 'daily', 'formal', 'occasions', 'embroidered', 'open', 'moroccan-caftans'];
 
 export default function Collection({ search = false }) {
   const { slug } = useParams();
@@ -15,26 +18,80 @@ export default function Collection({ search = false }) {
   const { categories, colors: palette, sizes: sizeOptions, lang, t, localize } = useShop();
 
   const category = categories.find((c) => c.slug === slug);
+  const abayaCats = ABAYA_CATEGORY_SLUGS
+    .map((s) => categories.find((c) => c.slug === s))
+    .filter(Boolean);
   const q = params.get('q') || '';
   const sort = params.get('sort') || 'featured';
-  const page = Number(params.get('page') || 1);
   const colors = params.getAll('color');
   const sizes = params.getAll('size');
   const maxPrice = params.get('max') || '';
   const fabric = params.get('fabric') || '';
 
+  const filterKey = (() => {
+    const p = new URLSearchParams(params);
+    p.delete('page');
+    return p.toString();
+  })();
+
   const query = useMemo(
-    () => ({ category: search ? undefined : slug, q, sort, page, colors, sizes, maxPrice, fabric, perPage: 12 }),
+    () => ({ category: search ? undefined : slug, q, sort, colors, sizes, maxPrice, fabric, perPage: 12 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [slug, search, params.toString()]
+    [slug, search, filterKey]
   );
-  const { data, loading } = useAsync(() => getProducts(query), [query]);
+  const { data: firstPage, loading } = useAsync(() => getProducts({ ...query, page: 1 }), [query]);
+
+  /** Pages appended by infinite scroll, reset whenever the filters change. */
+  const [extra, setExtra] = useState({ items: [], page: 1, loading: false });
+  const loadingMoreRef = useRef(false);
+  const sentinelRef = useRef(null);
+  const currentQueryRef = useRef(query);
+  currentQueryRef.current = query;
+
+  useEffect(() => {
+    loadingMoreRef.current = false;
+    setExtra({ items: [], page: 1, loading: false });
+  }, [query]);
+
+  const totalPages = firstPage?.pages ?? 1;
+  const hasMore = !!firstPage && extra.page < totalPages;
+
+  const loadMore = useCallback(() => {
+    if (loadingMoreRef.current || !hasMore) return;
+    loadingMoreRef.current = true;
+    const nextPage = extra.page + 1;
+    const requestedQuery = query;
+    setExtra((s) => ({ ...s, loading: true }));
+    getProducts({ ...requestedQuery, page: nextPage })
+      .then((res) => {
+        setExtra((s) => {
+          if (requestedQuery !== currentQueryRef.current) return s;
+          const seen = new Set([...(firstPage?.items || []), ...s.items].map((p) => p.id));
+          return { items: [...s.items, ...(res?.items || []).filter((p) => !seen.has(p.id))], page: nextPage, loading: false };
+        });
+      })
+      .catch(() => setExtra((s) => ({ ...s, loading: false })))
+      .finally(() => {
+        loadingMoreRef.current = false;
+      });
+  }, [hasMore, extra.page, query, firstPage]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) loadMore();
+    }, { rootMargin: '600px 0px' });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [hasMore, loadMore]);
+
+  const data = firstPage ? { ...firstPage, items: [...firstPage.items, ...extra.items] } : firstPage;
 
   const update = (mut) => {
     const next = new URLSearchParams(params);
     mut(next);
-    if (!next.has('page-keep')) next.delete('page');
-    next.delete('page-keep');
+    next.delete('page');
     setParams(next);
   };
   const toggleMulti = (key, value) =>
@@ -55,6 +112,23 @@ export default function Collection({ search = false }) {
         <h3>{t('filtersTitle')}</h3>
         <button className="icon-btn" onClick={() => setFiltersOpen(false)} aria-label={t('close')}><IconClose /></button>
       </div>
+      {abayaCats.length > 0 && (
+        <fieldset>
+          <legend>{t('categories')}</legend>
+          <div className="chips">
+            {abayaCats.map((c) => (
+              <Link
+                key={c.slug}
+                to={{ pathname: `/collections/${c.slug}`, search: filterKey ? `?${filterKey}` : '' }}
+                className={`chip ${!search && slug === c.slug ? 'active' : ''}`}
+                onClick={() => setFiltersOpen(false)}
+              >
+                {localize(c)}
+              </Link>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <fieldset>
         <legend>{t('sizeLabel')}</legend>
         <div className="chips">
@@ -138,17 +212,9 @@ export default function Collection({ search = false }) {
             </div>
           )}
 
-          {data && data.pages > 1 && (
-            <div className="pagination">
-              {Array.from({ length: data.pages }).map((_, i) => (
-                <button
-                  key={i}
-                  className={page === i + 1 ? 'active' : ''}
-                  onClick={() => update((n) => { n.set('page', i + 1); n.set('page-keep', '1'); })}
-                >
-                  {i + 1}
-                </button>
-              ))}
+          {hasMore && (
+            <div ref={sentinelRef} className="grid-products infinite-loader" aria-busy={extra.loading}>
+              {extra.loading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton" />)}
             </div>
           )}
         </div>

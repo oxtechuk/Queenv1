@@ -132,9 +132,17 @@ function pickCategoryProductImage(slug, idx, fallbackProducts = []) {
 
 export function CategoryCircles({ fallbackProducts = [] }) {
   const { categories, colors, catalogLoading, isRtl, t, localize } = useShop();
-  const items = ['sets', 'best-sellers', 'abayas', 'new', 'embroidered', 'hijab', 'occasions', 'sale'];
+  const preferredOrder = [
+    'sets', 'best-sellers', 'abayas', 'daily', 'formal', 'occasions', 'moroccan-caftans',
+    'new', 'embroidered', 'hijab', 'sale',
+  ];
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c]));
-  const visibleCats = items.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean);
+  const visibleCats = [
+    ...preferredOrder.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean),
+    ...categories.filter((c) => !preferredOrder.includes(c.slug)),
+  ];
+  /** Up to 8 categories stay still; more than 8 scroll very slowly. */
+  const isAnimated = visibleCats.length > 8;
 
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
@@ -149,7 +157,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
   const [repeatCount, setRepeatCount] = useState(4);
 
   useEffect(() => {
-    if (catalogLoading) return undefined;
+    if (catalogLoading || !isAnimated) return undefined;
     const updateMetrics = () => {
       const vp = viewportRef.current;
       const grp = groupRef.current;
@@ -169,10 +177,10 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     if (viewportRef.current) ro.observe(viewportRef.current);
     if (groupRef.current) ro.observe(groupRef.current);
     return () => ro.disconnect();
-  }, [visibleCats.length, catalogLoading]);
+  }, [visibleCats.length, catalogLoading, isAnimated]);
 
   useEffect(() => {
-    if (catalogLoading || !visibleCats.length) return undefined;
+    if (catalogLoading || !isAnimated) return undefined;
     const reducedMotion = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -184,7 +192,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
       lastTs = now;
       const gw = groupWidthRef.current;
       const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 680;
-      const speedPxPerSec = isNarrow ? 20 : 28;
+      const speedPxPerSec = isNarrow ? 7 : 9;
 
       if (gw > 0 && trackRef.current) {
         if (!dragRef.current.active) {
@@ -209,7 +217,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [visibleCats.length, catalogLoading, isRtl]);
+  }, [visibleCats.length, catalogLoading, isAnimated, isRtl]);
 
   const finishDrag = () => {
     const d = dragRef.current;
@@ -304,7 +312,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
   return (
     <section className="section circles-section" aria-roledescription="carousel" aria-label={t('categories')}>
       <div
-        className="container circles-slider"
+        className={`container circles-slider${isAnimated ? '' : ' is-static'}`}
         onPointerEnter={(e) => {
           if (e.pointerType === 'mouse') pausedRef.current = true;
         }}
@@ -318,25 +326,27 @@ export function CategoryCircles({ fallbackProducts = [] }) {
           if (!e.currentTarget.contains(e.relatedTarget)) pausedRef.current = false;
         }}
       >
-        <button
-          type="button"
-          className="circles-arrow prev"
-          onClick={() => stepBy(-1)}
-          aria-label={t('prevCat')}
-        >
-          <IconChevron dir={isRtl ? 'right' : 'left'} width={18} height={18} />
-        </button>
+        {isAnimated && (
+          <button
+            type="button"
+            className="circles-arrow prev"
+            onClick={() => stepBy(-1)}
+            aria-label={t('prevCat')}
+          >
+            <IconChevron dir={isRtl ? 'right' : 'left'} width={18} height={18} />
+          </button>
+        )}
 
         <div
           ref={viewportRef}
           className="circles-viewport"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finishDrag}
-          onPointerCancel={finishDrag}
+          onPointerDown={isAnimated ? onPointerDown : undefined}
+          onPointerMove={isAnimated ? onPointerMove : undefined}
+          onPointerUp={isAnimated ? finishDrag : undefined}
+          onPointerCancel={isAnimated ? finishDrag : undefined}
         >
           <div ref={trackRef} className="circles-track">
-            {Array.from({ length: repeatCount }).map((_, copyIdx) => (
+            {Array.from({ length: isAnimated ? repeatCount : 1 }).map((_, copyIdx) => (
               <div
                 key={copyIdx}
                 ref={copyIdx === 0 ? groupRef : undefined}
@@ -393,14 +403,16 @@ export function CategoryCircles({ fallbackProducts = [] }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="circles-arrow next"
-          onClick={() => stepBy(1)}
-          aria-label={t('nextCat')}
-        >
-          <IconChevron dir={isRtl ? 'left' : 'right'} width={18} height={18} />
-        </button>
+        {isAnimated && (
+          <button
+            type="button"
+            className="circles-arrow next"
+            onClick={() => stepBy(1)}
+            aria-label={t('nextCat')}
+          >
+            <IconChevron dir={isRtl ? 'left' : 'right'} width={18} height={18} />
+          </button>
+        )}
       </div>
     </section>
   );
@@ -688,6 +700,24 @@ export function ProductRow({ products, promo }) {
   ];
 
   return <InfiniteCardSlider slides={slides} prevLabel={t('prevProduct')} nextLabel={t('nextProduct')} />;
+}
+
+/** Static (non-moving) product grid: fixed 2 columns on every screen size. */
+export function ProductGrid({ products, limit = 12 }) {
+  if (products === undefined) {
+    return (
+      <div className="container home-product-grid" aria-busy="true">
+        {Array.from({ length: limit }).map((_, n) => <div key={n} className="skeleton" />)}
+      </div>
+    );
+  }
+  if (!products.length) return null;
+
+  return (
+    <div className="container home-product-grid">
+      {products.slice(0, limit).map((p, idx) => <ProductCard key={p.id} product={p} eager={idx < 2} />)}
+    </div>
+  );
 }
 
 export function PromoCard() {
