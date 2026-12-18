@@ -33,7 +33,7 @@ class StoreSettings
             'logoAdminSidebar' => null,
             'logoAdminLogin' => null,
             'currency' => 'د.إ',
-            'freeShippingOver' => 500,
+            'freeShippingOver' => 0,
             'defaultShippingRate' => 35,
             'whatsapp' => '971506130103',
             'email' => 'info@queensouhaila.com',

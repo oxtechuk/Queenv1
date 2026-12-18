@@ -118,7 +118,8 @@ class CartPricing
         $couponDiscount = $coupon !== null && $coupon['valid'] ? $coupon['discount'] : 0.0;
         $discount = round(min($subtotal, $promotion['discount'] + $couponDiscount), 2);
         $freeShipping = $promotion['free_shipping'] || ($coupon['free_shipping'] ?? false);
-        $shipping = $freeShipping ? 0.0 : $this->calculateShipping($city, max(0, $subtotal - $discount));
+        $totalQty = max(1, (int) array_sum(array_column($lines, 'qty')));
+        $shipping = $freeShipping ? 0.0 : $this->calculateShipping($city, max(0, $subtotal - $discount), $totalQty);
 
         return [
             'subtotal' => $subtotal,
@@ -246,7 +247,7 @@ class CartPricing
             ->first();
     }
 
-    public function calculateShipping(?ShippingCity $city, float $discountedSubtotal): float
+    public function calculateShipping(?ShippingCity $city, float $discountedSubtotal, int $totalQty = 1): float
     {
         $store = Setting::getValue('store', []);
         $defaultRate = (float) ($store['defaultShippingRate'] ?? 35);
@@ -257,6 +258,15 @@ class CartPricing
 
         if ($freeOver > 0 && $discountedSubtotal >= $freeOver) {
             return 0.0;
+        }
+
+        // GCC shipping: base covers <= 1 kg (approx. 1-2 abayas at ~0.5kg each); +25 AED/kg Land, +55 AED/kg Air.
+        if ($city !== null && $city->country !== 'AE') {
+            $weightKg = max(1, (int) ceil(max(1, $totalQty) * 0.5));
+            $extraKg = max(0, $weightKg - 1);
+            $perExtraKg = ($city->eta_days === '3-5' || str_contains($city->name_ar, 'جوي')) ? 55.0 : 25.0;
+
+            return round($rate + ($extraKg * $perExtraKg), 2);
         }
 
         return round($rate, 2);

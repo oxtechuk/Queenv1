@@ -12,16 +12,16 @@ class AbayaCollectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_collection_seeder_configures_abayas_sizes_care_coupon_and_fixed_shipping(): void
+    public function test_collection_seeder_configures_abayas_sizes_care_coupon_and_uae_gcc_shipping(): void
     {
         Storage::fake('public');
 
-        Product::query()->create(['code' => 'OLD1', 'slug' => 'old-1', 'name_ar' => 'قديم', 'price' => 300]);
+        Product::query()->create(['code' => 'QS301', 'slug' => 'burgundy-jacquard-abaya', 'name_ar' => 'سعر مخصص', 'price' => 650]);
 
         $this->seed(AbayaCollectionSeeder::class);
 
-        $this->assertDatabaseMissing('products', ['code' => 'OLD1']);
-        Storage::disk('public')->assertExists('products/collection/burgundy-1.jpg');
+        // Pre-existing edited product prices and titles must never be overwritten.
+        $this->assertSame(650.0, (float) Product::query()->where('code', 'QS301')->value('price'));
         Storage::disk('public')->assertExists('products/collection/navy-beaded-5.jpg');
         Storage::disk('public')->assertExists('products/collection/lilac-lace-1.jpg');
         Storage::disk('public')->assertExists('products/collection/camel-trench-1.jpg');
@@ -29,13 +29,12 @@ class AbayaCollectionTest extends TestCase
         $products = $this->getJson('/api/products?perPage=20')->assertOk()->json('items');
         $this->assertCount(13, $products);
 
-        foreach ($products as $item) {
-            $this->assertSame(500.0, (float) $item['price']);
-            $this->assertNull($item['compareAt']);
-            $this->assertSame(['52', '54', '56', '58', '60'], $item['sizes']);
-            $this->assertNotEmpty($item['care']);
-            $this->assertNotEmpty($item['images']);
-        }
+        $seededItem = collect($products)->firstWhere('code', 'QS302');
+        $this->assertSame(500.0, (float) $seededItem['price']);
+        $this->assertNull($seededItem['compareAt']);
+        $this->assertSame(['52', '54', '56', '58', '60'], $seededItem['sizes']);
+        $this->assertNotEmpty($seededItem['care']);
+        $this->assertNotEmpty($seededItem['images']);
 
         $this->getJson('/api/sizes')
             ->assertOk()
@@ -48,7 +47,7 @@ class AbayaCollectionTest extends TestCase
 
         $this->getJson('/api/settings')
             ->assertOk()
-            ->assertJsonPath('defaultShippingRate', 20)
+            ->assertJsonPath('defaultShippingRate', 35)
             ->assertJsonPath('freeShippingOver', 0)
             ->assertJsonPath('whatsapp', '971506130103')
             ->assertJsonPath('phone', '+971 50 613 0103')
@@ -66,6 +65,43 @@ class AbayaCollectionTest extends TestCase
         }
         Storage::disk('public')->assertExists('products/catalog/burgundy-rose-embroidered-abaya.webp');
 
+        $item = [
+            'id' => $seededItem['id'],
+            'color' => ['key' => $seededItem['colors'][0]['key']],
+            'size' => '54',
+            'qty' => 1,
+        ];
+
+        // UAE standard city: 35 AED
+        $this->postJson('/api/cart/quote', ['items' => [$item], 'city' => 'دبي'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 35);
+
+        // UAE Western Region & remote Al Ain: 50 AED
+        $this->postJson('/api/cart/quote', ['items' => [$item], 'city' => 'الرويس'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 50);
+
+        $this->postJson('/api/cart/quote', ['items' => [$item], 'city' => 'المناطق البعيدة من العين (الهير / سويحان / القوع / الوقن)'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 50);
+
+        // GCC Land: 75 AED <= 1 kg, +25 AED per extra kg (3 abayas ~= 2 kg => 100 AED)
+        $this->postJson('/api/cart/quote', ['items' => [$item], 'city' => 'السعودية — شحن بري (5-7 أيام)'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 75);
+        $this->postJson('/api/cart/quote', ['items' => [[...$item, 'qty' => 3]], 'city' => 'السعودية — شحن بري (5-7 أيام)'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 100);
+
+        // GCC Air: 90 AED <= 1 kg, +55 AED per extra kg (3 abayas ~= 2 kg => 145 AED)
+        $this->postJson('/api/cart/quote', ['items' => [$item], 'city' => 'السعودية — شحن جوي (3-5 أيام)'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 90);
+        $this->postJson('/api/cart/quote', ['items' => [[...$item, 'qty' => 3]], 'city' => 'السعودية — شحن جوي (3-5 أيام)'])
+            ->assertOk()
+            ->assertJsonPath('shipping', 145);
+
         $this->postJson('/api/orders', [
             'customer' => [
                 'name' => 'مريم',
@@ -74,17 +110,10 @@ class AbayaCollectionTest extends TestCase
                 'address' => 'جميرا',
                 'payment' => 'cod',
             ],
-            'items' => [
-                [
-                    'id' => $products[0]['id'],
-                    'color' => ['key' => $products[0]['colors'][0]['key']],
-                    'size' => '54',
-                    'qty' => 1,
-                ],
-            ],
+            'items' => [$item],
             'couponCode' => 'QUEEN10',
         ])
             ->assertCreated()
-            ->assertJsonPath('total', 470);
+            ->assertJsonPath('total', 485);
     }
 }

@@ -681,7 +681,7 @@ export function PromoCard() {
 
 export function TrustStrip() {
   const items = [
-    { icon: <IconTruck />, title: 'شحن سريع', text: 'لجميع الإمارات ودول الخليج خلال أسبوع عمل' },
+    { icon: <IconTruck />, title: 'توصيل يومي وشحن خليجي', text: 'يومي بالإمارات 35 د.إ · بري وجوي لدول الخليج' },
     { icon: <IconShield />, title: 'جودة مضمونة', text: 'استبدال مجاني للقطع التالفة' },
     { icon: <IconReturn />, title: 'استرجاع سهل', text: 'خلال 14 يوم من الاستلام' },
     { icon: <IconStar width={22} height={22} />, title: 'تقييم 4.8', text: 'من أكثر من 3,000 عميلة' },

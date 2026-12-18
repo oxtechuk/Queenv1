@@ -384,20 +384,7 @@ class AbayaCollectionSeeder extends Seeder
                 }
             }
 
-            // Remove existing store products cleanly (keeping any referenced by historical orders archived/soft-deleted).
-            $newCodes = array_column(self::products(), 'code');
-            Product::withTrashed()->whereNotIn('code', $newCodes)->get()->each(function (Product $existing): void {
-                if ($existing->orderItems()->exists()) {
-                    $existing->update(['status' => 'archived']);
-                    $existing->delete();
-                } else {
-                    $existing->images()->delete();
-                    $existing->variants()->delete();
-                    $existing->categories()->detach();
-                    $existing->forceDelete();
-                }
-            });
-
+            // Do not delete or overwrite existing products edited in production; only seed missing products.
             // Configure abaya sizes 52 to 60.
             $sizeIds = [];
             foreach (self::abayaSizes() as $index => $label) {
@@ -416,43 +403,41 @@ class AbayaCollectionSeeder extends Seeder
             $careEn = self::abayaCareEn();
 
             foreach (self::products() as $idx => $data) {
+                if (Product::withTrashed()->where('code', $data['code'])->exists()) {
+                    continue;
+                }
+
                 $fabric = Fabric::query()->firstOrCreate(['name_ar' => $data['fabric']]);
                 $color = $colorMap[$data['color']];
 
-                $product = Product::withTrashed()->updateOrCreate(
-                    ['code' => $data['code']],
-                    [
-                        'slug' => $data['slug'],
-                        'name_ar' => $data['name_ar'],
-                        'name_en' => $data['name_en'],
-                        'description' => $data['description'],
-                        'description_en' => $data['description_en'],
-                        'care' => $careAr,
-                        'care_en' => $careEn,
-                        'kind' => 'abaya',
-                        'fabric_id' => $fabric->id,
-                        'price' => 500,
-                        'compare_at_price' => null,
-                        'sale_price' => null,
-                        'sale_starts_at' => null,
-                        'sale_ends_at' => null,
-                        'has_trim' => $data['has_trim'],
-                        'is_new' => $data['is_new'],
-                        'featured_order' => $idx + 1,
-                        'status' => 'active',
-                        'deleted_at' => null,
-                    ]
-                );
+                $product = Product::query()->create([
+                    'code' => $data['code'],
+                    'slug' => $data['slug'],
+                    'name_ar' => $data['name_ar'],
+                    'name_en' => $data['name_en'],
+                    'description' => $data['description'],
+                    'description_en' => $data['description_en'],
+                    'care' => $careAr,
+                    'care_en' => $careEn,
+                    'kind' => 'abaya',
+                    'fabric_id' => $fabric->id,
+                    'price' => 500,
+                    'compare_at_price' => null,
+                    'sale_price' => null,
+                    'sale_starts_at' => null,
+                    'sale_ends_at' => null,
+                    'has_trim' => $data['has_trim'],
+                    'is_new' => $data['is_new'],
+                    'featured_order' => $idx + 1,
+                    'status' => 'active',
+                ]);
 
                 $product->categories()->sync(
                     Category::query()->whereIn('slug', $data['categories'])->pluck('id')
                 );
 
-                // Reset variants to sizes 52..60 only.
-                $product->variants()->whereNotIn('size_id', $sizeIds)->delete();
                 $variants->generate($product, [$color->id], $sizeIds, 10);
 
-                $product->images()->delete();
                 foreach ($data['images'] as $sort => $img) {
                     $storagePath = self::STORAGE_DIRECTORY.'/'.$img['file'];
                     $sourcePath = self::PHOTO_DIRECTORY.'/'.$img['file'];
@@ -488,18 +473,17 @@ class AbayaCollectionSeeder extends Seeder
                 ]
             );
 
-            // Fixed 20 AED shipping across all UAE regions and store settings.
-            foreach (ShippingCity::uaeDefaults() as $city) {
+            // UAE daily shipping (35 AED, 50 AED Western Region & remote Al Ain) + GCC Land/Air shipping.
+            foreach (ShippingCity::allDefaults() as $city) {
                 ShippingCity::query()->updateOrCreate(
                     ['name_ar' => $city['name_ar']],
-                    [...$city, 'rate' => 20.0, 'free_over' => 0.0, 'is_active' => true]
+                    [...$city, 'is_active' => true]
                 );
             }
-            ShippingCity::query()->where('is_active', true)->update(['rate' => 20.0, 'free_over' => 0.0]);
 
             StoreSettings::save([
                 'currency' => 'د.إ',
-                'defaultShippingRate' => 20,
+                'defaultShippingRate' => 35,
                 'freeShippingOver' => 0,
                 'whatsapp' => '971506130103',
                 'phone' => '+971 50 613 0103',
@@ -507,9 +491,9 @@ class AbayaCollectionSeeder extends Seeder
                     'instagram' => 'https://www.instagram.com/queen99991114',
                 ]),
                 'announcements' => [
-                    'شحن ثابت لجميع إمارات الدولة بـ 20 د.إ',
+                    'توصيل يومي داخل الإمارات بـ 35 د.إ (50 د.إ للمنطقة الغربية وبعيدة العين)',
+                    'شحن لدول الخليج من الباب للباب: بري 75 د.إ (5-7 أيام) · جوي 90 د.إ (3-5 أيام)',
                     'خصم 10% على جميع العبايات بكود QUEEN10',
-                    'جميع العبايات بسعر 500 د.إ — مقاسات من 52 إلى 60',
                 ],
                 'paymentMethods' => StoreSettings::PAYMENT_METHODS,
             ]);

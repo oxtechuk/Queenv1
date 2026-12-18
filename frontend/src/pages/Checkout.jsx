@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
 import { PaymentBadge } from '../components/PaymentIcons';
-import { createOrder, getCities, getOrderStatus, retryOrderPayment, UAE_REGIONS } from '../api';
-import { STORE, formatPrice } from '../config';
+import { createOrder, GCC_REGIONS, getCities, getOrderStatus, retryOrderPayment, UAE_REGIONS } from '../api';
+import { STORE, calculateShippingCost, formatPrice } from '../config';
 
-const DEFAULT_SHIPPING = 20;
+const DEFAULT_SHIPPING = 35;
 
 const PAYMENT_LABELS = [
   ['tabby', 'تابي — قسّميها على 4 دفعات بدون فوائد'],
@@ -74,11 +74,12 @@ export default function Checkout() {
   }, [enabledPayments, form.payment]);
 
   const selectedCity = cities.find((c) => c.name === form.city);
+  const totalQty = cart.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
   const discount = coupon?.valid ? Number(coupon.discount || 0) : 0;
   const discounted = Math.max(0, subtotal - discount);
-  const freeOver = selectedCity?.freeOver ?? settings?.freeShippingOver ?? STORE.freeShippingOver;
-  const rate = selectedCity?.rate ?? settings?.defaultShippingRate ?? DEFAULT_SHIPPING;
-  const shipping = freeOver > 0 && discounted >= freeOver ? 0 : rate;
+  const shipping = selectedCity || cities.length === 0
+    ? calculateShippingCost(selectedCity, totalQty, discounted, settings)
+    : (settings?.defaultShippingRate ?? DEFAULT_SHIPPING);
   const total = discounted + shipping;
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -173,7 +174,8 @@ export default function Checkout() {
       </div>
     );
 
-  const cityNames = cities.length ? cities.map((c) => c.name) : UAE_REGIONS;
+  const uaeCities = cities.length ? cities.filter((c) => !c.country || c.country === 'AE').map((c) => c.name) : UAE_REGIONS;
+  const gccCities = cities.length ? cities.filter((c) => c.country && c.country !== 'AE').map((c) => c.name) : GCC_REGIONS.map((g) => g.name);
 
   return (
     <div className="page container">
@@ -185,9 +187,16 @@ export default function Checkout() {
             <label>الاسم الكامل<input required value={form.name} onChange={set('name')} /></label>
             <label>رقم الجوال<input required type="tel" placeholder="05xxxxxxxx" value={form.phone} onChange={set('phone')} /></label>
             <label className="full">البريد الإلكتروني<input type="email" value={form.email} onChange={set('email')} /></label>
-            <label>الإمارة / المنطقة
+            <label>الدولة / المنطقة
               <select value={form.city} onChange={set('city')}>
-                {cityNames.map((c) => <option key={c} value={c}>{c}</option>)}
+                <optgroup label="الإمارات (توصيل يومي · 35 د.إ / 50 د.إ الغربية وبعيدة العين)">
+                  {uaeCities.map((c) => <option key={c} value={c}>{c}</option>)}
+                </optgroup>
+                {gccCities.length > 0 && (
+                  <optgroup label="دول الخليج (بري 75 د.إ · جوي 90 د.إ)">
+                    {gccCities.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </optgroup>
+                )}
               </select>
             </label>
             <label>العنوان (الحي، الشارع)<input required value={form.address} onChange={set('address')} /></label>
@@ -216,6 +225,11 @@ export default function Checkout() {
           <div className="row-between"><span>المجموع الفرعي</span><b>{formatPrice(subtotal)}</b></div>
           {discount > 0 && <div className="row-between"><span>الخصم ({coupon.code})</span><b>-{formatPrice(discount)}</b></div>}
           <div className="row-between"><span>الشحن</span><b>{shipping ? formatPrice(shipping) : 'مجاني'}</b></div>
+          <p className="muted small" style={{ margin: '0 0 6px' }}>
+            {selectedCity?.country && selectedCity.country !== 'AE'
+              ? `من الباب للباب خلال ${selectedCity.etaDays || '3-7'} أيام · رابط تتبع + تغليف مجاني (وزن تقديري)`
+              : 'توصيل يومي داخل الإمارات خلال 7 أيام عمل بدون عطلات'}
+          </p>
           <div className="row-between total"><span>الإجمالي</span><b>{formatPrice(total)}</b></div>
           {error && (
             <div className="stack-xs">

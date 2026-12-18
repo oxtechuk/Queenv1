@@ -2485,6 +2485,34 @@ h4 {
   font-size: 1.05rem;
 }
 
+.shipping-cards {
+  display: grid;
+  gap: 18px;
+}
+
+.shipping-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+}
+
+.shipping-card h3 {
+  color: var(--maroon);
+  margin: 0 0 8px;
+}
+
+.shipping-card p {
+  margin: 0 0 12px;
+}
+
+.shipping-card ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 6px;
+}
+
 .only-mobile {
   display: none !important;
 }

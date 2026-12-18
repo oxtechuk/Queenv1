@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\AdminPermissions;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -11,6 +12,6 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(AbayaCollectionSeeder::class);
+        AdminPermissions::sync();
     }
 }

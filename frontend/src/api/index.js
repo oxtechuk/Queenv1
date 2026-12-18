@@ -167,7 +167,8 @@ export async function getSizes() {
 
 export const UAE_REGIONS = [
   'دبي', 'أبوظبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة',
-  'العين', 'مدينة خليفة', 'مدينة محمد بن زايد', 'بني ياس', 'الشهامة', 'مصفح',
+  'العين', 'المناطق البعيدة من العين (الهير / سويحان / القوع / الوقن)',
+  'مدينة خليفة', 'مدينة محمد بن زايد', 'بني ياس', 'الشهامة', 'مصفح',
   'جزيرة الريم', 'جزيرة ياس', 'السمحة', 'الظفرة (المنطقة الغربية)', 'الرويس',
   'مدينة زايد', 'غياثي', 'ليوا', 'المرفأ', 'جبل علي', 'حتا',
   'الذيد', 'خورفكان', 'كلباء', 'دبا الحصن', 'المدام', 'مليحة',
@@ -176,10 +177,41 @@ export const UAE_REGIONS = [
   'دبا الفجيرة', 'مسافي', 'مربح', 'قدفع',
 ];
 
+const UAE_REMOTE_50 = new Set([
+  'المناطق البعيدة من العين (الهير / سويحان / القوع / الوقن)',
+  'الظفرة (المنطقة الغربية)', 'الرويس', 'مدينة زايد', 'غياثي', 'ليوا', 'المرفأ',
+]);
+
+export const GCC_REGIONS = [
+  { name: 'السعودية — شحن بري (5-7 أيام)', country: 'SA', rate: 75, etaDays: '5-7' },
+  { name: 'السعودية — شحن جوي (3-5 أيام)', country: 'SA', rate: 90, etaDays: '3-5' },
+  { name: 'الكويت — شحن بري (5-7 أيام)', country: 'KW', rate: 75, etaDays: '5-7' },
+  { name: 'الكويت — شحن جوي (3-5 أيام)', country: 'KW', rate: 90, etaDays: '3-5' },
+  { name: 'قطر — شحن بري (5-7 أيام)', country: 'QA', rate: 75, etaDays: '5-7' },
+  { name: 'قطر — شحن جوي (3-5 أيام)', country: 'QA', rate: 90, etaDays: '3-5' },
+  { name: 'البحرين — شحن بري (5-7 أيام)', country: 'BH', rate: 75, etaDays: '5-7' },
+  { name: 'البحرين — شحن جوي (3-5 أيام)', country: 'BH', rate: 90, etaDays: '3-5' },
+  { name: 'عُمان — شحن بري (5-7 أيام)', country: 'OM', rate: 75, etaDays: '5-7' },
+  { name: 'عُمان — شحن جوي (3-5 أيام)', country: 'OM', rate: 90, etaDays: '3-5' },
+];
+
 export async function getCities() {
   if (API_URL) return http('/shipping/cities');
-  return UAE_REGIONS
-    .map((name, i) => ({ id: i + 1, name, country: 'AE', rate: 20, freeOver: 0, etaDays: '1-3' }));
+  return [
+    ...UAE_REGIONS.map((name, i) => ({
+      id: i + 1,
+      name,
+      country: 'AE',
+      rate: UAE_REMOTE_50.has(name) ? 50 : 35,
+      freeOver: 0,
+      etaDays: UAE_REMOTE_50.has(name) ? '1-2' : '1',
+    })),
+    ...GCC_REGIONS.map((g, i) => ({
+      id: UAE_REGIONS.length + i + 1,
+      ...g,
+      freeOver: 0,
+    })),
+  ];
 }
 
 export async function getOrderStatus(number) {

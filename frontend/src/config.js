@@ -5,7 +5,7 @@ export const STORE = {
   currency: 'د.إ',
   currencyCode: 'AED',
   freeShippingOver: 0,
-  defaultShippingRate: 20,
+  defaultShippingRate: 35,
   whatsapp: '971506130103',
   email: 'info@queensouhaila.com',
   phone: '+971 50 613 0103',
@@ -40,4 +40,20 @@ export function formatPrice(value) {
 export function discountPercent(price, compareAt) {
   if (!compareAt || compareAt <= price) return 0;
   return Math.round(((compareAt - price) / compareAt) * 100);
+}
+
+export function estimateWeightKg(totalQty = 1) {
+  return Math.max(1, Math.ceil(Math.max(1, Number(totalQty) || 1) * 0.5));
+}
+
+export function calculateShippingCost(cityObj, totalQty, discountedSubtotal, settings) {
+  const freeOver = cityObj?.freeOver ?? settings?.freeShippingOver ?? STORE.freeShippingOver;
+  if (freeOver > 0 && discountedSubtotal >= freeOver) return 0;
+  const baseRate = Number(cityObj?.rate ?? settings?.defaultShippingRate ?? STORE.defaultShippingRate);
+  if (cityObj && cityObj.country && cityObj.country !== 'AE') {
+    const extraKg = Math.max(0, estimateWeightKg(totalQty) - 1);
+    const perExtraKg = cityObj.etaDays === '3-5' || String(cityObj.name || '').includes('جوي') ? 55 : 25;
+    return baseRate + extraKg * perExtraKg;
+  }
+  return baseRate;
 }
