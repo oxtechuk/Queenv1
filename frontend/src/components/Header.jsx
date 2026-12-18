@@ -209,7 +209,7 @@ export default function Header() {
 
       {/* Mobile drawer */}
       <div className={`overlay ${drawer ? 'show' : ''}`} onClick={() => setDrawer(false)} />
-      <aside className={`drawer drawer-start ${drawer ? 'open' : ''}`} aria-hidden={!drawer}>
+      <aside className={`drawer drawer-start ${drawer ? 'open' : ''}`} aria-hidden={!drawer} inert={!drawer ? '' : undefined}>
         <div className="drawer-head">
           <Logo compact src={settings?.logo || settings?.logoTransparent} alt={storeAlt} />
           <button className="icon-btn" onClick={() => setDrawer(false)} aria-label={t('close')}><IconClose /></button>

@@ -14,5 +14,12 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: '../public/storefront',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
   },
 }));

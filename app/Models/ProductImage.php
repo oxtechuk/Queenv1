@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageOptimizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -27,9 +28,19 @@ class ProductImage extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (ProductImage $image): void {
+            if ($image->isStoredLocally()) {
+                ImageOptimizer::optimizePublicDiskPath($image->path);
+            }
+        });
+
         static::deleted(function (ProductImage $image): void {
             if ($image->isStoredLocally()) {
                 Storage::disk('public')->delete($image->path);
+                $webp = ImageOptimizer::webpRelativePath($image->path);
+                if ($webp) {
+                    Storage::disk('public')->delete($webp);
+                }
             }
         });
     }
@@ -58,6 +69,6 @@ class ProductImage extends Model
             return $this->path;
         }
 
-        return url(Storage::url($this->path));
+        return ImageOptimizer::resolvePublicUrl($this->path) ?? url(Storage::url($this->path));
     }
 }

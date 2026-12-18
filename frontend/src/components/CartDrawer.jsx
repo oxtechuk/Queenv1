@@ -56,7 +56,7 @@ export default function CartDrawer() {
   return (
     <>
       <div className={`overlay ${cartOpen ? 'show' : ''}`} onClick={() => setCartOpen(false)} />
-      <aside className={`drawer drawer-end ${cartOpen ? 'open' : ''}`} aria-hidden={!cartOpen}>
+      <aside className={`drawer drawer-end ${cartOpen ? 'open' : ''}`} aria-hidden={!cartOpen} inert={!cartOpen ? '' : undefined}>
         <div className="drawer-head">
           <h3>{t('shoppingCart')} ({cartCount})</h3>
           <button className="icon-btn" onClick={() => setCartOpen(false)} aria-label={t('close')}><IconClose /></button>

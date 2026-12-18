@@ -42,7 +42,12 @@ function save(key, value) {
 const DEFAULT_COLORS = Object.entries(COLORS).map(([key, v]) => ({ key, ...v }));
 const DEFAULT_SETTINGS = { ...STORE, announcements: ANNOUNCEMENTS, social: { instagram: '', tiktok: '', snapchat: '' } };
 
+function getInitialBootstrap() {
+  return typeof window !== 'undefined' ? window.__BOOTSTRAP__ || null : null;
+}
+
 export function ShopProvider({ children }) {
+  const initialBoot = useMemo(() => getInitialBootstrap(), []);
   const [cart, setCart] = useState(() => load('qs_cart', []));
   const [wishlist, setWishlist] = useState(() => load('qs_wishlist', []));
   const [cartOpen, setCartOpen] = useState(false);
@@ -62,12 +67,26 @@ export function ShopProvider({ children }) {
     return initial;
   });
 
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [categories, setCategories] = useState(CATEGORIES);
-  const [menu, setMenu] = useState(MENU);
-  const [colors, setColors] = useState(DEFAULT_COLORS);
-  const [sizes, setSizes] = useState(SIZES);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [settings, setSettings] = useState(() => {
+    if (initialBoot?.settings) {
+      setCurrencySymbol(initialBoot.settings.currency);
+      return { ...DEFAULT_SETTINGS, ...initialBoot.settings };
+    }
+    return DEFAULT_SETTINGS;
+  });
+  const [categories, setCategories] = useState(() => (
+    Array.isArray(initialBoot?.categories) && initialBoot.categories.length ? initialBoot.categories : CATEGORIES
+  ));
+  const [menu, setMenu] = useState(() => (
+    Array.isArray(initialBoot?.menu) && initialBoot.menu.length ? initialBoot.menu : MENU
+  ));
+  const [colors, setColors] = useState(() => (
+    Array.isArray(initialBoot?.colors) && initialBoot.colors.length ? initialBoot.colors : DEFAULT_COLORS
+  ));
+  const [sizes, setSizes] = useState(() => (
+    Array.isArray(initialBoot?.sizes) && initialBoot.sizes.length ? initialBoot.sizes : SIZES
+  ));
+  const [catalogLoading, setCatalogLoading] = useState(() => !initialBoot);
 
   useEffect(() => {
     save('qs_cart', cart);
@@ -94,6 +113,7 @@ export function ShopProvider({ children }) {
   }, [toast]);
 
   useEffect(() => {
+    if (initialBoot) return undefined;
     let active = true;
     Promise.allSettled([getSettings(), getCategories(), getMenu(), getColors(), getSizes()]).then(([s, c, m, col, sz]) => {
       if (!active) return;
@@ -110,7 +130,7 @@ export function ShopProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialBoot]);
 
   // Prune stale localStorage cart items that no longer exist or whose sizes changed.
   useEffect(() => {

@@ -13,11 +13,12 @@ const rowItems = (state) => (state.loading ? undefined : state.data?.items || []
 
 export default function Home() {
   const { t } = useShop();
-  const newArrivals = useAsync(() => getProducts({ category: 'new', perPage: 7 }), []);
-  const best = useAsync(() => getProducts({ category: 'best-sellers', sort: 'best', perPage: 8 }), []);
-  const hijab = useAsync(() => getProducts({ category: 'hijab', perPage: 4 }), []);
-  const sale = useAsync(() => getProducts({ category: 'sale', perPage: 4 }), []);
-  const reviews = useAsync(getReviews, []);
+  const boot = typeof window !== 'undefined' ? window.__BOOTSTRAP__ || null : null;
+  const newArrivals = useAsync(() => getProducts({ category: 'new', perPage: 7 }), [], boot?.homeNew);
+  const best = useAsync(() => getProducts({ category: 'best-sellers', sort: 'best', perPage: 8 }), [], boot?.homeBest);
+  const hijab = useAsync(() => getProducts({ category: 'hijab', perPage: 4 }), [], boot?.homeHijab);
+  const sale = useAsync(() => getProducts({ category: 'sale', perPage: 4 }), [], boot?.homeSale);
+  const reviews = useAsync(getReviews, [], boot?.reviews);
 
   const hasSale = sale.loading || (sale.data?.items?.length ?? 0) > 0;
   const fallbackProducts = newArrivals.data?.items?.length ? newArrivals.data.items : (best.data?.items || []);

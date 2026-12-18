@@ -7,9 +7,10 @@ import { IconHeart, IconBag } from './Icons';
 import { formatPrice, discountPercent } from '../config';
 import { useShop } from '../context/ShopContext';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, eager = false }) {
   const { addToCart, toggleWishlist, inWishlist, t, localize } = useShop();
   const [color, setColor] = useState(product.colors[0]);
+  const [hovered, setHovered] = useState(false);
   const off = discountPercent(product.price, product.compareAt);
   const url = `/products/${product.slug}`;
   const liked = inWishlist(product.id);
@@ -17,15 +18,21 @@ export default function ProductCard({ product }) {
   const frontImg = product.images?.find((img) => (!img.color || img.color === color?.key) && img.type === 'front')
     || product.images?.find((img) => !img.color || img.color === color?.key);
   const detailImg = product.images?.find((img) => (!img.color || img.color === color?.key) && img.type === 'detail') || frontImg;
+  const showDetailHover = hovered && detailImg && detailImg.url !== frontImg?.url;
 
   return (
-    <article className="card">
+    <article
+      className="card"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && !hovered) setHovered(true);
+      }}
+    >
       <div className="card-media">
         <Link to={url} className="card-img" aria-label={name}>
           {frontImg ? (
             <>
-              <LazyImage src={frontImg.url} alt={frontImg.alt || name} className="img-a" loading="lazy" />
-              <LazyImage src={detailImg.url} alt="" className="img-b" loading="lazy" />
+              <LazyImage src={frontImg.url} alt={frontImg.alt || name} className="img-a" loading={eager ? 'eager' : 'lazy'} eager={eager} />
+              {showDetailHover && <LazyImage src={detailImg.url} alt="" className="img-b" loading="eager" eager />}
             </>
           ) : (
             <>

@@ -69,6 +69,14 @@ class StoreSettings
             ['key' => self::KEY],
             ['value' => array_replace(is_array($stored) ? $stored : [], $values)],
         );
+
+        foreach (['logo', 'logoTransparent', 'logoFooter', 'logoAdminSidebar', 'logoAdminLogin'] as $logoKey) {
+            if (! empty($values[$logoKey]) && is_string($values[$logoKey])) {
+                ImageOptimizer::optimizePublicDiskPath($values[$logoKey]);
+            }
+        }
+
+        StorefrontBootstrap::forget();
     }
 
     /**

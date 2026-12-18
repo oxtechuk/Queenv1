@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\OrderInvoiceController;
 use App\Http\Controllers\Payments\SandboxPaymentController;
 use App\Http\Middleware\SetAdminLocale;
+use App\Services\StorefrontBootstrap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +34,27 @@ Route::get('/{any?}', function () {
         return response('Storefront build not found. Run: cd frontend && npm run build', 404);
     }
 
-    return response(file_get_contents($entry), 200, [
+    $html = file_get_contents($entry);
+
+    try {
+        $bootstrap = StorefrontBootstrap::get();
+        $preloadTags = '';
+        $firstBanner = $bootstrap['banners'][0] ?? null;
+        if (! empty($firstBanner['image'])) {
+            $preloadTags .= '<link rel="preload" as="image" fetchpriority="high" href="'.e($firstBanner['image']).'" />';
+        } elseif (! empty($bootstrap['categories'][0]['image'])) {
+            $preloadTags .= '<link rel="preload" as="image" fetchpriority="high" href="'.e($bootstrap['categories'][0]['image']).'" />';
+        }
+        $json = json_encode($bootstrap, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        if ($json !== false) {
+            $inject = $preloadTags.'<script>window.__BOOTSTRAP__='.$json.';</script>';
+            $html = str_replace('</head>', $inject.'</head>', $html);
+        }
+    } catch (\Throwable) {
+        // Fallback cleanly to client-side fetching if bootstrap cannot be built.
+    }
+
+    return response($html, 200, [
         'Content-Type' => 'text/html; charset=UTF-8',
     ]);
 })->where('any', '^(?!api|lunchlab|storage|up|livewire|storefront|images|payments).*');

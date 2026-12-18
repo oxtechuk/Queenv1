@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ImageOptimizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -59,14 +60,7 @@ class Banner extends Model
 
     public static function resolveUrl(?string $path): ?string
     {
-        if (! $path) {
-            return null;
-        }
-        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
-            return $path;
-        }
-
-        return url(Storage::url($path));
+        return ImageOptimizer::resolvePublicUrl($path);
     }
 
     public function getActivitylogOptions(): LogOptions

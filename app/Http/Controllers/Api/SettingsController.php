@@ -16,6 +16,14 @@ class SettingsController extends Controller
 {
     public function settings(): JsonResponse
     {
+        return response()->json(self::buildSettings());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function buildSettings(): array
+    {
         $settings = StoreSettings::get();
         $settings['logo'] = Banner::resolveUrl($settings['logo'] ?? null);
         $settings['logoTransparent'] = Banner::resolveUrl($settings['logoTransparent'] ?? null);
@@ -23,10 +31,18 @@ class SettingsController extends Controller
         $settings['logoAdminSidebar'] = Banner::resolveUrl($settings['logoAdminSidebar'] ?? null);
         $settings['logoAdminLogin'] = Banner::resolveUrl($settings['logoAdminLogin'] ?? null);
 
-        return response()->json($settings);
+        return $settings;
     }
 
     public function menu(): JsonResponse
+    {
+        return response()->json(self::buildMenu());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function buildMenu(): array
     {
         $items = MenuItem::query()
             ->whereNull('parent_id')
@@ -34,7 +50,7 @@ class SettingsController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $formatted = $items->map(function (MenuItem $item) {
+        return $items->map(function (MenuItem $item) {
             $row = [
                 'label' => $item->label,
                 'to' => $item->url,
@@ -50,21 +66,29 @@ class SettingsController extends Controller
                         'links' => $group->map(fn (MenuItem $link) => [
                             'label' => $link->label,
                             'to' => $link->url,
-                        ])->values(),
+                        ])->values()->all(),
                     ])
-                    ->values();
+                    ->values()
+                    ->all();
             }
 
             return $row;
-        });
-
-        return response()->json($formatted);
+        })->values()->all();
     }
 
     public function banners(): JsonResponse
     {
+        return response()->json(self::buildBanners());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function buildBanners(): array
+    {
         $now = now();
-        $banners = Banner::query()
+
+        return Banner::query()
             ->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now))
@@ -80,14 +104,22 @@ class SettingsController extends Controller
                 'title' => ['ar' => $b->title_ar, 'en' => $b->title_en],
                 'subtitle' => ['ar' => $b->subtitle_ar, 'en' => $b->subtitle_en],
                 'cta' => ['ar' => $b->cta_ar, 'en' => $b->cta_en],
-            ]);
-
-        return response()->json($banners);
+            ])
+            ->values()
+            ->all();
     }
 
     public function reels(): JsonResponse
     {
-        $reels = VideoReel::query()
+        return response()->json(self::buildReels());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function buildReels(): array
+    {
+        return VideoReel::query()
             ->where('is_active', true)
             ->with([
                 'product' => fn ($q) => $q->where('status', 'active')
@@ -131,14 +163,22 @@ class SettingsController extends Controller
                         ] : null,
                     ] : null,
                 ];
-            });
-
-        return response()->json($reels);
+            })
+            ->values()
+            ->all();
     }
 
     public function colors(): JsonResponse
     {
-        $colors = Color::query()
+        return response()->json(self::buildColors());
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function buildColors(): array
+    {
+        return Color::query()
             ->orderBy('sort_order')
             ->get()
             ->map(fn (Color $c) => [
@@ -146,19 +186,27 @@ class SettingsController extends Controller
                 'name' => $c->name_ar,
                 'nameEn' => $c->name_en ?: $c->name_ar,
                 'hex' => $c->hex,
-            ]);
-
-        return response()->json($colors);
+            ])
+            ->values()
+            ->all();
     }
 
     public function sizes(): JsonResponse
     {
-        $sizes = Size::query()
+        return response()->json(self::buildSizes());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function buildSizes(): array
+    {
+        return Size::query()
             ->where('label', '!=', 'مقاس واحد')
             ->orderBy('sort_order')
-            ->pluck('label');
-
-        return response()->json($sizes);
+            ->pluck('label')
+            ->values()
+            ->all();
     }
 
     public function cities(): JsonResponse

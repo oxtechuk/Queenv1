@@ -56,7 +56,7 @@ export default function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand">
           {footerLogo ? (
-            <img src={footerLogo} alt={settings?.name || STORE.name} className="footer-logo-img" />
+            <img src={footerLogo} alt={settings?.name || STORE.name} className="footer-logo-img" width={130} height={94} loading="lazy" />
           ) : (
             <Monogram size={46} color="var(--gold)" />
           )}
@@ -131,7 +131,7 @@ export default function Footer() {
               </a>
             </span>
           </div>
-          <div className="payments" aria-label={t('footerPaymentsAria')}>
+          <div className="payments" role="group" aria-label={t('footerPaymentsAria')}>
             {['visa', 'mastercard', 'apple', 'tabby', 'tamara'].map((p) => (
               <PaymentBadge key={p} method={p} />
             ))}

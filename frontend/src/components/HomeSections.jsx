@@ -14,31 +14,36 @@ const DEFAULT_SLIDES = [
   { img: '/images/hero-2.jpg', alt: 'عبايات تليق بجمالك — تسوقي الآن', to: '/collections/new' },
 ];
 
+function mapBannerSlides(list) {
+  if (Array.isArray(list) && list.length) {
+    return list.map((b) => ({
+      img: b.image || null,
+      imgMobile: b.imageMobile && b.imageMobile !== b.image ? b.imageMobile : null,
+      video: b.video || null,
+      alt: b.alt || '',
+      to: b.link || '/collections/abayas',
+    }));
+  }
+  return DEFAULT_SLIDES;
+}
+
 export function HeroSlider() {
   const { isRtl, t } = useShop();
-  const [slides, setSlides] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialBanners = typeof window !== 'undefined' ? window.__BOOTSTRAP__?.banners : undefined;
+  const [slides, setSlides] = useState(() => (initialBanners !== undefined ? mapBannerSlides(initialBanners) : []));
+  const [loading, setLoading] = useState(() => initialBanners === undefined);
   const [i, setI] = useState(0);
   const timer = useRef();
   const activeIndex = slides.length ? i % slides.length : 0;
   const go = (n) => setI((n + slides.length) % slides.length);
 
   useEffect(() => {
+    if (initialBanners !== undefined) return undefined;
     let active = true;
     getBanners()
       .then((list) => {
         if (!active) return;
-        if (Array.isArray(list) && list.length) {
-          setSlides(list.map((b) => ({
-            img: b.image || null,
-            imgMobile: b.imageMobile && b.imageMobile !== b.image ? b.imageMobile : null,
-            video: b.video || null,
-            alt: b.alt || '',
-            to: b.link || '/collections/abayas',
-          })));
-        } else {
-          setSlides(DEFAULT_SLIDES);
-        }
+        setSlides(mapBannerSlides(list));
       })
       .catch(() => {
         if (active) setSlides(DEFAULT_SLIDES);
@@ -49,7 +54,7 @@ export function HeroSlider() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialBanners]);
 
   useEffect(() => {
     if (slides.length <= 1) return undefined;
@@ -69,7 +74,14 @@ export function HeroSlider() {
     <section className="hero" aria-roledescription="carousel">
       <div className="hero-track" style={{ transform: `translateX(${(isRtl ? 1 : -1) * activeIndex * 100}%)` }}>
         {slides.map((s, idx) => (
-          <Link key={idx} to={s.to} className={`hero-slide ${s.imgMobile ? 'has-mobile' : ''}`} aria-hidden={idx !== activeIndex} tabIndex={idx === activeIndex ? 0 : -1}>
+          <Link
+            key={idx}
+            to={s.to}
+            className={`hero-slide ${s.imgMobile ? 'has-mobile' : ''}`}
+            aria-label={s.alt || t('shopNow')}
+            aria-hidden={idx !== activeIndex}
+            tabIndex={idx === activeIndex ? 0 : -1}
+          >
             {s.video ? (
               <video
                 ref={(el) => {
@@ -85,12 +97,12 @@ export function HeroSlider() {
                 muted
                 loop
                 playsInline
-                preload="auto"
+                preload="metadata"
               />
             ) : (
               <picture>
                 {s.imgMobile && <source media="(max-width: 860px)" srcSet={s.imgMobile} />}
-                <LazyImage src={s.img} alt={s.alt} loading={idx === 0 ? 'eager' : 'lazy'} fetchpriority={idx === 0 ? 'high' : 'auto'} />
+                <LazyImage src={s.img} alt={s.alt} loading={idx === 0 ? 'eager' : 'lazy'} eager={idx === 0} fetchpriority={idx === 0 ? 'high' : 'auto'} />
               </picture>
             )}
           </Link>
@@ -330,11 +342,13 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                 ref={copyIdx === 0 ? groupRef : undefined}
                 className="circles-group"
                 aria-hidden={copyIdx > 0}
+                inert={copyIdx > 0 ? '' : undefined}
               >
                 {visibleCats.map((cat, idx) => {
                   const fallbackImg = pickCategoryProductImage(cat.slug, idx, fallbackProducts);
                   const imgSrc = cat.image || fallbackImg;
                   const catName = localize(cat);
+                  const isEagerCircle = copyIdx === 0 && idx < 4;
                   return (
                     <Link
                       key={`${copyIdx}-${cat.slug}`}
@@ -350,8 +364,10 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                         {imgSrc ? (
                           <LazyImage
                             src={imgSrc}
-                            alt={catName}
-                            loading="lazy"
+                            alt=""
+                            loading={isEagerCircle ? 'eager' : 'lazy'}
+                            eager={isEagerCircle}
+                            fetchpriority={copyIdx === 0 && idx === 0 ? 'high' : 'auto'}
                             draggable={false}
                             onError={(e) => {
                               if (fallbackImg && e.currentTarget.src !== fallbackImg) {
@@ -634,6 +650,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
               ref={copyIdx === 0 ? groupRef : undefined}
               className="products-group"
               aria-hidden={copyIdx > 0}
+              inert={copyIdx > 0 ? '' : undefined}
             >
               {slides.map((s) => (
                 <div key={`${copyIdx}-${s.key}`} className={`products-slide ${s.slideClass || ''}`.trim()}>
@@ -667,7 +684,7 @@ export function ProductRow({ products, promo }) {
 
   const slides = [
     ...(promo ? [{ key: 'promo', slideClass: 'is-promo', node: promo }] : []),
-    ...products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> })),
+    ...products.map((p, idx) => ({ key: p.id, node: <ProductCard product={p} eager={idx < 2} /> })),
   ];
 
   return <InfiniteCardSlider slides={slides} prevLabel={t('prevProduct')} nextLabel={t('nextProduct')} />;
@@ -731,14 +748,16 @@ function circularOffset(index, active, length) {
 
 export function VideoReels({ fallbackProducts = [] }) {
   const { t, isRtl, localize } = useShop();
-  const [reels, setReels] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const initialReels = typeof window !== 'undefined' ? window.__BOOTSTRAP__?.reels : undefined;
+  const [reels, setReels] = useState(() => (Array.isArray(initialReels) ? initialReels : []));
+  const [loaded, setLoaded] = useState(() => initialReels !== undefined);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const videoRef = useRef(null);
   const iframeRef = useRef(null);
 
   useEffect(() => {
+    if (initialReels !== undefined) return undefined;
     let alive = true;
     getReels()
       .then((list) => {
@@ -751,7 +770,7 @@ export function VideoReels({ fallbackProducts = [] }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [initialReels]);
 
   const items = reels.length
     ? reels

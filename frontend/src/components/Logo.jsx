@@ -14,7 +14,7 @@ export default function Logo({ compact = false, light = false, src = null, alt =
   if (src) {
     return (
       <Link to="/" className={`logo ${compact ? 'compact' : ''}`} aria-label={`${alt} - الصفحة الرئيسية`}>
-        <img src={src} alt={alt} className="logo-img" />
+        <img src={src} alt={alt} className="logo-img" width={compact ? 135 : 168} height={compact ? 32 : 40} />
       </Link>
     );
   }

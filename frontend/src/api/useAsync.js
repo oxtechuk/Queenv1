@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export function useAsync(fn, deps = []) {
-  const [state, setState] = useState({ data: null, loading: true, error: null });
+export function useAsync(fn, deps = [], initialData = undefined) {
+  const hasInitial = initialData !== undefined && initialData !== null;
+  const [state, setState] = useState({ data: hasInitial ? initialData : null, loading: !hasInitial, error: null });
   useEffect(() => {
+    if (hasInitial) return undefined;
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     fn()

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -7,12 +7,16 @@ import { IconWhatsapp } from './components/Icons';
 import { useShop } from './context/ShopContext';
 import { STORE, waUrl } from './config';
 import Home from './pages/Home';
-import Collection from './pages/Collection';
-import Product from './pages/Product';
-import Cart from './pages/Cart';
-import Checkout from './pages/Checkout';
-import NotFound from './pages/NotFound';
-import { Wishlist, Account, About, StaticPage } from './pages/Misc';
+
+const Collection = lazy(() => import('./pages/Collection'));
+const Product = lazy(() => import('./pages/Product'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Wishlist = lazy(() => import('./pages/Misc').then((m) => ({ default: m.Wishlist })));
+const Account = lazy(() => import('./pages/Misc').then((m) => ({ default: m.Account })));
+const About = lazy(() => import('./pages/Misc').then((m) => ({ default: m.About })));
+const StaticPage = lazy(() => import('./pages/Misc').then((m) => ({ default: m.StaticPage })));
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -88,19 +92,21 @@ export default function App() {
       <ScrollTop />
       <Header />
       <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/collections/:slug" element={<Collection />} />
-          <Route path="/search" element={<Collection search />} />
-          <Route path="/products/:slug" element={<Product />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/page/:slug" element={<StaticPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<div className="container page"><div className="skeleton tall" /></div>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/collections/:slug" element={<Collection />} />
+            <Route path="/search" element={<Collection search />} />
+            <Route path="/products/:slug" element={<Product />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/page/:slug" element={<StaticPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <CartDrawer />

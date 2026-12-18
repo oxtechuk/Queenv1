@@ -2080,7 +2080,7 @@ h4 {
 }
 
 .qs-lazy-img {
-  transition: opacity .35s ease, transform .8s;
+  transition: opacity .25s ease;
 }
 
 .qs-lazy-img:not(.is-loaded) {
