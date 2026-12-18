@@ -10,6 +10,7 @@ import { useAsync } from '../api/useAsync';
 import { useShop } from '../context/ShopContext';
 import { STORE, formatPrice, discountPercent, waUrl } from '../config';
 import NotFound from './NotFound';
+import { CUSTOM_SIZE } from '../data/categories';
 
 const VIEWS = ['front', 'detail', 'back'];
 
@@ -25,6 +26,7 @@ export default function Product() {
 
   const [color, setColor] = useState(null);
   const [size, setSize] = useState(null);
+  const [customDetails, setCustomDetails] = useState('');
   const [qty, setQty] = useState(1);
   const [view, setView] = useState('front');
   const [imgIdx, setImgIdx] = useState(0);
@@ -92,6 +94,7 @@ export default function Product() {
       });
       setSize(product.sizes.length === 1 ? product.sizes[0] : (inStockSize || null));
       setQty(1);
+      setCustomDetails('');
       setView('front');
       setImgIdx(0);
       setError('');
@@ -104,9 +107,15 @@ export default function Product() {
 
   const col = color || product.colors[0];
   const colorImages = (product.images || []).filter((img) => !img.color || img.color === col?.key);
-  const activeVariant = size ? product.variants?.find((v) => v.color === col?.key && v.size === size) : null;
+  const isCustomSize = size === CUSTOM_SIZE;
+  const activeVariant = size && !isCustomSize ? product.variants?.find((v) => v.color === col?.key && v.size === size) : null;
   const activePrice = activeVariant?.price ?? product.price;
-  const activeStock = activeVariant ? activeVariant.stock : product.stock;
+  // Made-to-measure pieces are sewn on order, so stock does not limit them.
+  const activeStock = isCustomSize ? null : (activeVariant ? activeVariant.stock : product.stock);
+  const letterSizes = product.sizes.filter((s) => !/^\d+$/.test(s));
+  const lengthSizes = product.sizes.filter((s) => /^\d+$/.test(s));
+  const offersCustomSize = product.kind !== 'hijab' && product.sizes.length > 1;
+  const sizeName = isCustomSize ? t('customSize') : size;
   const off = discountPercent(activePrice, product.compareAt);
   const whatsapp = settings?.whatsapp || STORE.whatsapp;
   const freeOver = settings?.freeShippingOver ?? STORE.freeShippingOver;
@@ -119,9 +128,26 @@ export default function Product() {
 
   const add = () => {
     if (!size) return setError(t('selectSizeError'));
+    if (isCustomSize && !customDetails.trim()) return setError(t('customDetailsError'));
     if (!isSizeAvailable(size)) return setError(t('sizeUnavailableError'));
     setError('');
-    addToCart(product, { color: col, size, qty });
+    addToCart(product, { color: col, size, qty, customDetails });
+    if (isCustomSize) setCustomDetails('');
+  };
+
+  const sizeChip = (s) => {
+    const available = isSizeAvailable(s);
+    return (
+      <button
+        key={s}
+        disabled={!available}
+        className={`chip ${size === s ? 'active' : ''}`}
+        style={!available ? { opacity: 0.4, textDecoration: 'line-through', cursor: 'not-allowed' } : undefined}
+        onClick={() => { setSize(s); setError(''); }}
+      >
+        {s}
+      </button>
+    );
   };
 
   const productName = localize(product);
@@ -219,25 +245,39 @@ export default function Product() {
 
             <div className="option">
               <div className="row-between">
-                <p>{t('sizeLabel')}: <b>{size || '—'}</b></p>
+                <p>{t('sizeLabel')}: <b>{sizeName || '—'}</b></p>
                 <a className="link-btn" href={waUrl(whatsapp)} target="_blank" rel="noopener noreferrer">{t('notSureHeight')}</a>
               </div>
-              <div className="chips">
-                {product.sizes.map((s) => {
-                  const available = isSizeAvailable(s);
-                  return (
-                    <button
-                      key={s}
-                      disabled={!available}
-                      className={`chip ${size === s ? 'active' : ''}`}
-                      style={!available ? { opacity: 0.4, textDecoration: 'line-through', cursor: 'not-allowed' } : undefined}
-                      onClick={() => { setSize(s); setError(''); }}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
-              </div>
+              {letterSizes.length > 0 && <div className="chips size-row">{letterSizes.map(sizeChip)}</div>}
+              {lengthSizes.length > 0 && (
+                <div className="size-group">
+                  {letterSizes.length > 0 && <p className="muted small">{t('lengthSizesLabel')}</p>}
+                  <div className="chips size-row">{lengthSizes.map(sizeChip)}</div>
+                </div>
+              )}
+              {offersCustomSize && (
+                <div className="size-group">
+                  <button
+                    type="button"
+                    className={`chip chip-custom ${isCustomSize ? 'active' : ''}`}
+                    onClick={() => { setSize(CUSTOM_SIZE); setError(''); }}
+                  >
+                    ✂ {t('customSize')}
+                  </button>
+                  {isCustomSize && (
+                    <label className="custom-details">
+                      <span>{t('customDetailsLabel')}</span>
+                      <textarea
+                        rows={4}
+                        maxLength={1000}
+                        value={customDetails}
+                        onChange={(e) => { setCustomDetails(e.target.value); setError(''); }}
+                        placeholder={t('customDetailsPlaceholder')}
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
               {error && <p className="error">{error}</p>}
             </div>
 
@@ -295,7 +335,7 @@ export default function Product() {
       <div className={`sticky-buy only-mobile-block ${showStickyBuy ? 'show' : ''}`} aria-hidden={!showStickyBuy}>
         <div className="sticky-buy-info">
           <b>{formatPrice(activePrice)}</b>
-          <span>{colorName}{size ? ` / ${size}` : ''}</span>
+          <span>{colorName}{sizeName ? ` / ${sizeName}` : ''}</span>
         </div>
         <button className="btn" onClick={add} disabled={activeStock === 0}>{t('addToCart')}</button>
       </div>

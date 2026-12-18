@@ -64,7 +64,8 @@ class OrderInfolist
                             TextEntry::make('name')
                                 ->hiddenLabel()
                                 ->weight(FontWeight::SemiBold)
-                                ->helperText(fn (OrderItem $record): string => $record->code.' · '.$record->color_name.' / '.$record->size)
+                                ->helperText(fn (OrderItem $record): string => $record->code.' · '.$record->color_name.' / '.$record->size
+                                    .($record->custom_details ? ' — '.$record->custom_details : ''))
                                 ->columnSpan(['default' => 3, 'md' => 5]),
                             TextEntry::make('qty')
                                 ->label(static::label('qty'))

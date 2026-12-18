@@ -41,32 +41,49 @@ class OrderService
 
                 $colorKey = is_array($item['color']) ? ($item['color']['key'] ?? null) : $item['color'];
                 $sizeLabel = $item['size'];
+                $isCustomSize = $sizeLabel === OrderItem::CUSTOM_SIZE;
 
                 $color = Color::query()->where('key', $colorKey)->first();
-                $size = Size::query()->where('label', $sizeLabel)->first();
 
-                if (! $color || ! $size) {
-                    throw ValidationException::withMessages([
-                        "items.{$index}" => ["اللون أو المقاس غير صالح للمنتج {$product->name_ar}."],
-                    ]);
+                if ($isCustomSize) {
+                    $soldInColor = $color && $product->variants()->where('color_id', $color->id)->exists();
+
+                    if (! $soldInColor) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}" => ["اللون غير صالح للمنتج {$product->name_ar}."],
+                        ]);
+                    }
+
+                    // Made to order: there is no stock to check or reserve.
+                    $variant = null;
+                    $sizeLabel = OrderItem::CUSTOM_SIZE;
+                } else {
+                    $size = Size::query()->where('label', $sizeLabel)->first();
+
+                    if (! $color || ! $size) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}" => ["اللون أو المقاس غير صالح للمنتج {$product->name_ar}."],
+                        ]);
+                    }
+
+                    /** @var ProductVariant|null $variant */
+                    $variant = ProductVariant::query()
+                        ->where('product_id', $product->id)
+                        ->where('color_id', $color->id)
+                        ->where('size_id', $size->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $variant || $variant->stock < $qty) {
+                        $available = $variant?->stock ?? 0;
+                        throw ValidationException::withMessages([
+                            "items.{$index}.qty" => ["المخزون غير كافٍ للمنتج {$product->name_ar} ({$color->name_ar} / {$size->label}). المتاح: {$available}"],
+                        ]);
+                    }
+
+                    $variant->decrement('stock', $qty);
+                    $sizeLabel = $size->label;
                 }
-
-                /** @var ProductVariant|null $variant */
-                $variant = ProductVariant::query()
-                    ->where('product_id', $product->id)
-                    ->where('color_id', $color->id)
-                    ->where('size_id', $size->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $variant || $variant->stock < $qty) {
-                    $available = $variant?->stock ?? 0;
-                    throw ValidationException::withMessages([
-                        "items.{$index}.qty" => ["المخزون غير كافٍ للمنتج {$product->name_ar} ({$color->name_ar} / {$size->label}). المتاح: {$available}"],
-                    ]);
-                }
-
-                $variant->decrement('stock', $qty);
 
                 $unitPrice = $this->pricing->unitPrice($product, $variant);
                 $lineTotal = round($unitPrice * $qty, 2);
@@ -75,11 +92,12 @@ class OrderService
 
                 $orderItemsData[] = [
                     'product_id' => $product->id,
-                    'variant_id' => $variant->id,
+                    'variant_id' => $variant?->id,
                     'name' => $product->name_ar,
                     'code' => $product->code,
                     'color_name' => $color->name_ar,
-                    'size' => $size->label,
+                    'size' => $sizeLabel,
+                    'custom_details' => $isCustomSize ? trim((string) $item['customDetails']) : null,
                     'unit_price' => $unitPrice,
                     'qty' => $qty,
                     'line_total' => $lineTotal,

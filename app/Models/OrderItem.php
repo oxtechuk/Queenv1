@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
+    /**
+     * Size label of an item made to the customer's own measurements, written in `custom_details`.
+     */
+    public const CUSTOM_SIZE = 'مقاس مخصص';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -17,6 +22,7 @@ class OrderItem extends Model
         'code',
         'color_name',
         'size',
+        'custom_details',
         'unit_price',
         'qty',
         'line_total',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\OrderItem;
 use App\Services\StoreSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,7 @@ class StoreOrderRequest extends FormRequest
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:50'],
             'items.*.size' => ['required', 'string', 'max:50'],
             'items.*.color' => ['required'],
+            'items.*.customDetails' => ['nullable', 'required_if:items.*.size,'.OrderItem::CUSTOM_SIZE, 'string', 'max:1000'],
         ];
     }
 
@@ -43,6 +45,7 @@ class StoreOrderRequest extends FormRequest
             'customer.payment.in' => __('admin.store_settings.payment_disabled', [], 'ar'),
             'items.*.id.exists' => 'أحد المنتجات في السلة لم يعد متاحاً، يرجى تحديث السلة وإعادة الإضافة.',
             'items.*.size.required' => 'يرجى اختيار مقاس صالح لكل منتج.',
+            'items.*.customDetails.required_if' => 'يرجى كتابة المقاسات وتفاصيل الطلب المخصص.',
         ];
     }
 }

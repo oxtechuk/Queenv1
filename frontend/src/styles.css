@@ -2037,6 +2037,45 @@ h4 {
   cursor: not-allowed;
 }
 
+.size-group {
+  margin-top: 12px;
+}
+
+.size-group > p {
+  margin: 0 0 6px;
+}
+
+.chip-custom {
+  border-style: dashed;
+}
+
+.custom-details {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: .9rem;
+}
+
+.custom-details textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font: inherit;
+  font-size: .88rem;
+  resize: vertical;
+}
+
+.custom-details textarea:focus {
+  outline: none;
+  border-color: var(--maroon);
+}
+
+.custom-details-note {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .custom-size-toggle {
   margin-top: 10px;
 }

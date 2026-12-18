@@ -3,6 +3,7 @@ import AbayaArt from './AbayaArt';
 import { IconClose, IconMinus, IconPlus } from './Icons';
 import { useShop } from '../context/ShopContext';
 import { STORE, formatPrice } from '../config';
+import { CUSTOM_SIZE } from '../data/categories';
 
 export function FreeShippingBar({ subtotal }) {
   const { settings, t } = useShop();
@@ -36,7 +37,8 @@ export function CartLine({ item, compact }) {
       </Link>
       <div className="cart-info">
         <Link to={`/products/${item.slug}`} className="cart-name">{name}</Link>
-        <p className="muted">{colorName} / {item.size}</p>
+        <p className="muted">{colorName} / {item.size === CUSTOM_SIZE ? t('customSize') : item.size}</p>
+        {item.customDetails && <p className="muted small custom-details-note">{item.customDetails}</p>}
         <div className="cart-row">
           <div className="qty">
             <button onClick={() => updateQty(item.key, item.qty + 1)} aria-label={t('increaseQty')}><IconPlus width={14} height={14} /></button>

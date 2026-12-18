@@ -4,6 +4,7 @@ import { useShop } from '../context/ShopContext';
 import { PaymentBadge } from '../components/PaymentIcons';
 import { createOrder, GCC_REGIONS, getCities, getOrderStatus, retryOrderPayment, UAE_REGIONS } from '../api';
 import { STORE, calculateShippingCost, formatPrice } from '../config';
+import { CUSTOM_SIZE } from '../data/categories';
 
 const DEFAULT_SHIPPING = 35;
 
@@ -214,7 +215,11 @@ export default function Checkout() {
           <h3>{t('yourOrder')}</h3>
           {cart.map((i) => (
             <div key={i.key} className="row-between small">
-              <span>{localize(i)} × {i.qty}<br /><span className="muted">{localizeText(i.color.name)} / {i.size}</span></span>
+              <span>
+                {localize(i)} × {i.qty}<br />
+                <span className="muted">{localizeText(i.color.name)} / {i.size === CUSTOM_SIZE ? t('customSize') : i.size}</span>
+                {i.customDetails && <><br /><span className="muted small custom-details-note">{i.customDetails}</span></>}
+              </span>
               <b>{formatPrice(i.price * i.qty)}</b>
             </div>
           ))}

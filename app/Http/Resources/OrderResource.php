@@ -37,6 +37,7 @@ class OrderResource extends JsonResource
                 'code' => $item->code,
                 'color' => $item->color_name,
                 'size' => $item->size,
+                'customDetails' => $item->custom_details,
                 'unitPrice' => (float) $item->unit_price,
                 'qty' => (int) $item->qty,
                 'lineTotal' => (float) $item->line_total,

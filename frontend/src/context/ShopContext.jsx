@@ -17,7 +17,7 @@ import {
   setAuthToken,
   validateCoupon,
 } from '../api';
-import { ANNOUNCEMENTS, CATEGORIES, COLORS, MENU, SIZES } from '../data/categories';
+import { ANNOUNCEMENTS, CATEGORIES, COLORS, CUSTOM_SIZE, MENU, SIZES } from '../data/categories';
 import { STORE, CURRENCIES, setActiveCurrency, setActiveLang, setCurrencySymbol } from '../config';
 import { t as translate, localizeEntity, localizeText } from '../i18n';
 
@@ -148,7 +148,7 @@ export function ShopProvider({ children }) {
         for (const item of cart) {
           const prod = byId[item.id];
           const colorKey = item.color?.key || item.color;
-          const hasSize = prod?.sizes?.includes(item.size);
+          const hasSize = item.size === CUSTOM_SIZE || prod?.sizes?.includes(item.size);
           const hasColor = prod?.colors?.some((c) => c.key === colorKey);
           if (!prod || !hasSize || !hasColor) {
             changed = true;
@@ -203,13 +203,15 @@ export function ShopProvider({ children }) {
     const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
     const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
-    const addToCart = (product, { color, size, qty = 1 } = {}) => {
+    const addToCart = (product, { color, size, qty = 1, customDetails = '' } = {}) => {
       const col = color || product.colors[0];
       const availableSize = size || product.variants?.find((v) => v.color === col.key && v.stock > 0)?.size || product.sizes[0];
-      const variant = product.variants?.find((v) => v.color === col.key && v.size === availableSize);
+      const isCustom = availableSize === CUSTOM_SIZE;
+      const variant = isCustom ? null : product.variants?.find((v) => v.color === col.key && v.size === availableSize);
       const unitPrice = variant?.price ?? product.price;
       const thumb = product.images?.find((img) => !img.color || img.color === col.key)?.url || null;
-      const key = `${product.id}-${col.key}-${availableSize}`;
+      // Each made-to-measure request stays its own line, since its measurements differ.
+      const key = isCustom ? `${product.id}-${col.key}-custom-${Date.now()}` : `${product.id}-${col.key}-${availableSize}`;
       setCart((items) => {
         const found = items.find((i) => i.key === key);
         if (found) return items.map((i) => (i.key === key ? { ...i, qty: i.qty + qty } : i));
@@ -227,6 +229,7 @@ export function ShopProvider({ children }) {
             image: thumb,
             color: col,
             size: availableSize,
+            ...(isCustom ? { customDetails: customDetails.trim() } : {}),
             qty,
           },
         ];

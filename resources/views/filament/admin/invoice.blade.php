@@ -84,7 +84,12 @@
                 @foreach ($order->items as $item)
                     <tr>
                         <td>{{ $item->name }}<br><small>{{ $item->code }}</small></td>
-                        <td>{{ $item->color_name }} / {{ $item->size }}</td>
+                        <td>
+                            {{ $item->color_name }} / {{ $item->size }}
+                            @if ($item->custom_details)
+                                <br><small style="white-space: pre-line">{{ $item->custom_details }}</small>
+                            @endif
+                        </td>
                         <td class="num">{{ $item->qty }}</td>
                         <td class="num">{{ OrderLabels::money($item->unit_price) }}</td>
                         <td class="num">{{ OrderLabels::money($item->line_total) }}</td>

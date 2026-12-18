@@ -13,6 +13,9 @@ export const COLORS = {
 
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60'];
 
+/** Size sent with a made-to-measure item; must match OrderItem::CUSTOM_SIZE on the API. */
+export const CUSTOM_SIZE = 'مقاس مخصص';
+
 export const CATEGORIES = [
   { slug: 'new', name: 'وصل حديثاً', color: 'green', desc: 'أحدث تصاميم كوين سهيلة، مصنوعة بحب وعناية بأدق التفاصيل.' },
   { slug: 'best-sellers', name: 'الأكثر مبيعاً', color: 'black', desc: 'القطع المفضلة لدى عميلاتنا.' },
