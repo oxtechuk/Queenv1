@@ -28,5 +28,6 @@ export const IconMinus = (p) => (<svg {...base(p)}><path d="M6 12h12" /></svg>);
 export const IconPlus = (p) => (<svg {...base(p)}><path d="M12 6v12M6 12h12" /></svg>);
 export const IconFilter = (p) => (<svg {...base(p)}><path d="M4 6h16M7 12h10M10 18h4" /></svg>);
 export const IconHome = (p) => (<svg {...base(p)}><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /><path d="M10 20v-5h4v5" /></svg>);
+export const IconGrid = (p) => (<svg {...base(p)}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>);
 export const IconBolt = (p) => (<svg {...base(p)}><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" /></svg>);
 export const IconGlobe = (p) => (<svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18Z" /></svg>);

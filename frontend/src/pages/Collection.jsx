@@ -17,6 +17,8 @@ export default function Collection({ search = false }) {
   const [expanded, setExpanded] = useState(false);
   const { categories, colors: palette, sizes: sizeOptions, lang, t, localize } = useShop();
 
+  /** `/collections/all` lists the whole store without a category filter. */
+  const isAllProducts = !search && slug === 'all';
   const category = categories.find((c) => c.slug === slug);
   const abayaCats = ABAYA_CATEGORY_SLUGS
     .map((s) => categories.find((c) => c.slug === s))
@@ -35,7 +37,7 @@ export default function Collection({ search = false }) {
   })();
 
   const query = useMemo(
-    () => ({ category: search ? undefined : slug, q, sort, colors, sizes, maxPrice, fabric, perPage: 12 }),
+    () => ({ category: search || isAllProducts ? undefined : slug, q, sort, colors, sizes, maxPrice, fabric, perPage: 12 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [slug, search, filterKey]
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import SearchBar from './SearchBar';
-import { IconSearch, IconBag, IconHeart, IconUser, IconMenu, IconClose, IconChevron, IconHome, IconGlobe } from './Icons';
+import { IconSearch, IconBag, IconHeart, IconUser, IconMenu, IconClose, IconChevron, IconHome, IconGlobe, IconGrid } from './Icons';
 import { useShop } from '../context/ShopContext';
 import { CURRENCIES, STORE, formatPrice, getCurrencyMeta, waUrl } from '../config';
 import { localizeAnnouncement, localizeText } from '../i18n';
@@ -269,6 +269,10 @@ export default function Header() {
         <NavLink to="/" end className="tabbar-item">
           <IconHome width={22} height={22} />
           <span>{t('home')}</span>
+        </NavLink>
+        <NavLink to="/collections/all" className="tabbar-item">
+          <IconGrid width={22} height={22} />
+          <span>{t('shopTab')}</span>
         </NavLink>
         <NavLink to="/wishlist" className="tabbar-item">
           <IconHeart width={22} height={22} />

@@ -141,8 +141,8 @@ export function CategoryCircles({ fallbackProducts = [] }) {
     ...preferredOrder.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean),
     ...categories.filter((c) => !preferredOrder.includes(c.slug)),
   ];
-  /** Up to 8 categories stay still; more than 8 scroll very slowly. */
-  const isAnimated = visibleCats.length > 8;
+  /** Auto-scroll is turned off: the row stays still and can be swiped natively when it overflows. */
+  const isAnimated = false;
 
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
@@ -702,7 +702,7 @@ export function ProductRow({ products, promo }) {
   return <InfiniteCardSlider slides={slides} prevLabel={t('prevProduct')} nextLabel={t('nextProduct')} />;
 }
 
-/** Static (non-moving) product grid: fixed 2 columns on every screen size. */
+/** Static (non-moving) product grid: 4 columns on desktop, 3 on tablet, 2 on mobile. */
 export function ProductGrid({ products, limit = 12 }) {
   if (products === undefined) {
     return (
