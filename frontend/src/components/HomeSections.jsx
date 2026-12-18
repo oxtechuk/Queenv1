@@ -15,6 +15,7 @@ const DEFAULT_SLIDES = [
 ];
 
 export function HeroSlider() {
+  const { isRtl, t } = useShop();
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [i, setI] = useState(0);
@@ -58,7 +59,7 @@ export function HeroSlider() {
 
   if (loading) {
     return (
-      <section className="hero" aria-busy="true" aria-label="جاري تحميل العرض الرئيسي">
+      <section className="hero" aria-busy="true" aria-label={t('heroLoading')}>
         <div className="hero-skeleton skeleton" />
       </section>
     );
@@ -66,7 +67,7 @@ export function HeroSlider() {
 
   return (
     <section className="hero" aria-roledescription="carousel">
-      <div className="hero-track" style={{ transform: `translateX(${activeIndex * 100}%)` }}>
+      <div className="hero-track" style={{ transform: `translateX(${(isRtl ? 1 : -1) * activeIndex * 100}%)` }}>
         {slides.map((s, idx) => (
           <Link key={idx} to={s.to} className={`hero-slide ${s.imgMobile ? 'has-mobile' : ''}`} aria-hidden={idx !== activeIndex} tabIndex={idx === activeIndex ? 0 : -1}>
             {s.video ? (
@@ -97,11 +98,11 @@ export function HeroSlider() {
       </div>
       {slides.length > 1 && (
         <>
-          <button className="hero-arrow prev" onClick={() => go(activeIndex - 1)} aria-label="الشريحة السابقة"><IconChevron dir="right" /></button>
-          <button className="hero-arrow next" onClick={() => go(activeIndex + 1)} aria-label="الشريحة التالية"><IconChevron dir="left" /></button>
+          <button className="hero-arrow prev" onClick={() => go(activeIndex - 1)} aria-label={t('prevSlide')}><IconChevron dir={isRtl ? 'right' : 'left'} /></button>
+          <button className="hero-arrow next" onClick={() => go(activeIndex + 1)} aria-label={t('nextSlide')}><IconChevron dir={isRtl ? 'left' : 'right'} /></button>
           <div className="hero-dots">
             {slides.map((_, idx) => (
-              <button key={idx} className={idx === activeIndex ? 'active' : ''} onClick={() => go(idx)} aria-label={`انتقل إلى الشريحة ${idx + 1}`} />
+              <button key={idx} className={idx === activeIndex ? 'active' : ''} onClick={() => go(idx)} aria-label={t('goToSlide', { n: idx + 1 })} />
             ))}
           </div>
         </>
@@ -118,7 +119,7 @@ function pickCategoryProductImage(slug, idx, fallbackProducts = []) {
 }
 
 export function CategoryCircles({ fallbackProducts = [] }) {
-  const { categories, colors, catalogLoading } = useShop();
+  const { categories, colors, catalogLoading, isRtl, t, localize } = useShop();
   const items = ['sets', 'best-sellers', 'abayas', 'new', 'embroidered', 'hijab', 'occasions', 'sale'];
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c]));
   const visibleCats = items.map((slug) => categories.find((c) => c.slug === slug)).filter(Boolean);
@@ -188,7 +189,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
         }
         const wrapped = ((offsetRef.current % gw) + gw) % gw;
         offsetRef.current = wrapped;
-        trackRef.current.style.transform = `translate3d(${wrapped}px, 0, 0)`;
+        trackRef.current.style.transform = `translate3d(${isRtl ? wrapped : -wrapped}px, 0, 0)`;
       }
 
       rafId = requestAnimationFrame(tick);
@@ -196,7 +197,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [visibleCats.length, catalogLoading]);
+  }, [visibleCats.length, catalogLoading, isRtl]);
 
   const finishDrag = () => {
     const d = dragRef.current;
@@ -222,7 +223,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 
   if (catalogLoading) {
     return (
-      <section className="section circles-section" aria-busy="true" aria-label="جاري تحميل الأقسام">
+      <section className="section circles-section" aria-busy="true" aria-label={t('catsLoading')}>
         <div className="container circles circles-loading">
           {Array.from({ length: 8 }).map((_, idx) => (
             <div key={idx} className="circle">
@@ -289,7 +290,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
   };
 
   return (
-    <section className="section circles-section" aria-roledescription="carousel" aria-label="الأقسام">
+    <section className="section circles-section" aria-roledescription="carousel" aria-label={t('categories')}>
       <div
         className="container circles-slider"
         onPointerEnter={(e) => {
@@ -309,9 +310,9 @@ export function CategoryCircles({ fallbackProducts = [] }) {
           type="button"
           className="circles-arrow prev"
           onClick={() => stepBy(-1)}
-          aria-label="القسم السابق"
+          aria-label={t('prevCat')}
         >
-          <IconChevron dir="right" width={18} height={18} />
+          <IconChevron dir={isRtl ? 'right' : 'left'} width={18} height={18} />
         </button>
 
         <div
@@ -333,6 +334,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                 {visibleCats.map((cat, idx) => {
                   const fallbackImg = pickCategoryProductImage(cat.slug, idx, fallbackProducts);
                   const imgSrc = cat.image || fallbackImg;
+                  const catName = localize(cat);
                   return (
                     <Link
                       key={`${copyIdx}-${cat.slug}`}
@@ -348,7 +350,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                         {imgSrc ? (
                           <LazyImage
                             src={imgSrc}
-                            alt={cat.name}
+                            alt={catName}
                             loading="lazy"
                             draggable={false}
                             onError={(e) => {
@@ -366,7 +368,7 @@ export function CategoryCircles({ fallbackProducts = [] }) {
                           />
                         )}
                       </span>
-                      <span>{cat.name}</span>
+                      <span>{catName}</span>
                     </Link>
                   );
                 })}
@@ -379,9 +381,9 @@ export function CategoryCircles({ fallbackProducts = [] }) {
           type="button"
           className="circles-arrow next"
           onClick={() => stepBy(1)}
-          aria-label="القسم التالي"
+          aria-label={t('nextCat')}
         >
-          <IconChevron dir="left" width={18} height={18} />
+          <IconChevron dir={isRtl ? 'left' : 'right'} width={18} height={18} />
         </button>
       </div>
     </section>
@@ -389,12 +391,13 @@ export function CategoryCircles({ fallbackProducts = [] }) {
 }
 
 export function SectionTitle({ eyebrow, title, link, linkText }) {
+  const { isRtl } = useShop();
   return (
     <div className="section-title">
       {eyebrow && <span className="eyebrow">{eyebrow}</span>}
       <h2>{title}</h2>
       <span className="ornament" aria-hidden="true"><i /></span>
-      {link && <Link to={link} className="section-link">{linkText} ←</Link>}
+      {link && <Link to={link} className="section-link">{linkText} {isRtl ? '←' : '→'}</Link>}
     </div>
   );
 }
@@ -403,6 +406,7 @@ export function SectionTitle({ eyebrow, title, link, linkText }) {
  * `products` is undefined while loading (placeholders) and an array once loaded.
  */
 function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
+  const { isRtl } = useShop();
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const groupRef = useRef(null);
@@ -492,7 +496,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
           }
         }
         const wrapped = ((offsetRef.current % gw) + gw) % gw;
-        trackRef.current.style.transform = `translate3d(${wrapped}px, 0, 0)`;
+        trackRef.current.style.transform = `translate3d(${isRtl ? wrapped : -wrapped}px, 0, 0)`;
       }
 
       rafId = requestAnimationFrame(tick);
@@ -515,7 +519,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
       cancelAnimationFrame(rafId);
       if (autoTimer) clearInterval(autoTimer);
     };
-  }, [slides.length]);
+  }, [slides.length, isRtl]);
 
   useEffect(() => {
     const onPointerUp = () => {
@@ -607,7 +611,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
     >
       {slides.length > 1 && (
         <button type="button" className="products-arrow prev" onClick={() => stepBy(-1)} aria-label={prevLabel}>
-          <IconChevron dir="right" width={18} height={18} />
+          <IconChevron dir={isRtl ? 'right' : 'left'} width={18} height={18} />
         </button>
       )}
 
@@ -643,7 +647,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
 
       {slides.length > 1 && (
         <button type="button" className="products-arrow next" onClick={() => stepBy(1)} aria-label={nextLabel}>
-          <IconChevron dir="left" width={18} height={18} />
+          <IconChevron dir={isRtl ? 'left' : 'right'} width={18} height={18} />
         </button>
       )}
     </div>
@@ -651,6 +655,7 @@ function InfiniteCardSlider({ slides, prevLabel, nextLabel, extraClass = '' }) {
 }
 
 export function ProductRow({ products, promo }) {
+  const { t } = useShop();
   if (products === undefined) {
     return (
       <div className="container grid-products" aria-busy="true">
@@ -665,27 +670,26 @@ export function ProductRow({ products, promo }) {
     ...products.map((p) => ({ key: p.id, node: <ProductCard product={p} /> })),
   ];
 
-  return <InfiniteCardSlider slides={slides} prevLabel="المنتج السابق" nextLabel="المنتج التالي" />;
+  return <InfiniteCardSlider slides={slides} prevLabel={t('prevProduct')} nextLabel={t('nextProduct')} />;
 }
 
 export function PromoCard() {
+  const { t } = useShop();
   return (
     <Link to="/collections/sets" className="promo-card">
-      <span className="eyebrow light">عرض خاص</span>
-      <h3>3 عبايات<br />+ شيلة هدية</h3>
-      <p>اختاري 3 عبايات من تشكيلتنا واحصلي على شيلة كريب مجاناً</p>
-      <span className="btn btn-gold btn-sm">تسوقي العرض</span>
+      <span className="eyebrow light">{t('specialOffer')}</span>
+      <h3>{t('promoTitle1')}<br />{t('promoTitle2')}</h3>
+      <p>{t('promoDesc')}</p>
+      <span className="btn btn-gold btn-sm">{t('shopOffer')}</span>
     </Link>
   );
 }
 
 export function TrustStrip() {
-  const items = [
-    { icon: <IconTruck />, title: 'توصيل يومي وشحن خليجي', text: 'يومي بالإمارات 35 د.إ · بري وجوي لدول الخليج' },
-    { icon: <IconShield />, title: 'جودة مضمونة', text: 'استبدال مجاني للقطع التالفة' },
-    { icon: <IconReturn />, title: 'استرجاع سهل', text: 'خلال 14 يوم من الاستلام' },
-    { icon: <IconStar width={22} height={22} />, title: 'تقييم 4.8', text: 'من أكثر من 3,000 عميلة' },
-  ];
+  const { t } = useShop();
+  const trustText = t('trustItems');
+  const icons = [<IconTruck />, <IconShield />, <IconReturn />, <IconStar width={22} height={22} />];
+  const items = icons.map((icon, idx) => ({ icon, ...(trustText[idx] || {}) }));
   return (
     <section className="trust">
       <div className="container trust-grid">
@@ -701,17 +705,15 @@ export function TrustStrip() {
 }
 
 export function SplitBanner() {
+  const { t } = useShop();
   return (
     <section className="split">
       <div className="split-img"><img src="/images/hero-2.jpg" alt="" loading="lazy" /></div>
       <div className="split-text">
-        <span className="eyebrow">قصتنا</span>
-        <h2>أناقة خليجية<br />بلمسة ملكية</h2>
-        <p>
-          في كوين سهيلة نؤمن أن العباية ليست مجرد قطعة، بل هي حضور وهوية. نختار أجود الخامات
-          ونهتم بأدق تفاصيل التطريز لنقدم لكِ قطعاً تليق بجمالك وتدوم معك.
-        </p>
-        <Link to="/about" className="btn btn-outline">اكتشفي قصتنا</Link>
+        <span className="eyebrow">{t('ourStory')}</span>
+        <h2>{t('splitTitle1')}<br />{t('splitTitle2')}</h2>
+        <p>{t('splitText')}</p>
+        <Link to="/about" className="btn btn-outline">{t('discoverStory')}</Link>
       </div>
     </section>
   );
@@ -728,6 +730,7 @@ function circularOffset(index, active, length) {
 }
 
 export function VideoReels({ fallbackProducts = [] }) {
+  const { t, isRtl, localize } = useShop();
   const [reels, setReels] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(0);
@@ -755,6 +758,7 @@ export function VideoReels({ fallbackProducts = [] }) {
     : (loaded ? fallbackProducts : []).slice(0, 7).map((p) => ({
         id: `p-${p.id}`,
         title: p.name,
+        titleEn: p.nameEn,
         sourceType: 'image',
         videoUrl: null,
         embedUrl: null,
@@ -763,6 +767,7 @@ export function VideoReels({ fallbackProducts = [] }) {
           id: p.id,
           slug: p.slug,
           name: p.name,
+          nameEn: p.nameEn,
           price: p.price,
           compareAt: p.compareAt,
           image: p.images?.[0]?.url || null,
@@ -805,7 +810,7 @@ export function VideoReels({ fallbackProducts = [] }) {
   const off = product ? discountPercent(product.price, product.compareAt) : 0;
 
   return (
-    <section className="reels-section" aria-label="فيديوهات العرض">
+    <section className="reels-section" aria-label={t('videoShowcase')}>
       <div className="container">
         <div className="reels-stage">
           {items.length > 1 && (
@@ -813,9 +818,9 @@ export function VideoReels({ fallbackProducts = [] }) {
               type="button"
               className="reels-arrow prev"
               onClick={() => go(-1)}
-              aria-label="الفيديو السابق"
+              aria-label={t('prevVideo')}
             >
-              <IconChevron dir="right" />
+              <IconChevron dir={isRtl ? 'right' : 'left'} />
             </button>
           )}
 
@@ -827,6 +832,7 @@ export function VideoReels({ fallbackProducts = [] }) {
               const thumb = item.poster || item.product?.image;
               const embedSrc = item.embedUrl;
 
+              const itemTitle = localize(item, 'title');
               return (
                 <div
                   key={item.id}
@@ -836,7 +842,7 @@ export function VideoReels({ fallbackProducts = [] }) {
                   role={!isCenter ? 'button' : undefined}
                   tabIndex={!isCenter ? 0 : undefined}
                   onKeyDown={!isCenter ? (e) => (e.key === 'Enter' || e.key === ' ') && setActive(idx) : undefined}
-                  aria-label={!isCenter ? item.title || 'عرض الفيديو' : undefined}
+                  aria-label={!isCenter ? itemTitle || t('viewVideo') : undefined}
                 >
                   {isCenter && item.sourceType === 'file' && item.videoUrl ? (
                     <>
@@ -862,8 +868,8 @@ export function VideoReels({ fallbackProducts = [] }) {
                         type="button"
                         className="reel-mute"
                         onClick={toggleMute}
-                        aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-                        title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                        aria-label={muted ? t('unmute') : t('mute')}
+                        title={muted ? t('unmute') : t('mute')}
                       >
                         {muted ? '🔇' : '🔊'}
                       </button>
@@ -911,9 +917,9 @@ export function VideoReels({ fallbackProducts = [] }) {
               type="button"
               className="reels-arrow next"
               onClick={() => go(1)}
-              aria-label="الفيديو التالي"
+              aria-label={t('nextVideo')}
             >
-              <IconChevron dir="left" />
+              <IconChevron dir={isRtl ? 'left' : 'right'} />
             </button>
           )}
         </div>
@@ -921,23 +927,23 @@ export function VideoReels({ fallbackProducts = [] }) {
         {product ? (
           <Link to={`/products/${product.slug}`} className="reel-product">
             <div className="reel-product-info">
-              <span className="reel-product-name">{product.name}</span>
+              <span className="reel-product-name">{localize(product)}</span>
               <div className="reel-product-prices">
                 <b className="reel-price-now">{formatPrice(product.price)}</b>
                 {off > 0 && <s className="reel-price-old">{formatPrice(product.compareAt)}</s>}
               </div>
-              {off > 0 && <span className="reel-discount">خصم {off}%</span>}
+              {off > 0 && <span className="reel-discount">{t('discountOff', { pct: off })}</span>}
             </div>
             <div className="reel-product-thumb">
               {product.image ? (
-                <LazyImage src={product.image} alt={product.name} loading="lazy" />
+                <LazyImage src={product.image} alt={localize(product)} loading="lazy" />
               ) : (
                 <AbayaArt color={product.color?.hex || '#141414'} trim={product.trim} kind={product.kind} />
               )}
             </div>
           </Link>
         ) : current?.title ? (
-          <p className="reel-caption">{current.title}</p>
+          <p className="reel-caption">{localize(current, 'title')}</p>
         ) : null}
       </div>
     </section>
@@ -945,33 +951,33 @@ export function VideoReels({ fallbackProducts = [] }) {
 }
 
 export function CollectionTiles({ fallbackProducts = [] }) {
-  const { colors, categories, catalogLoading } = useShop();
+  const { colors, categories, catalogLoading, t } = useShop();
   const colorMap = Object.fromEntries(colors.map((c) => [c.key, c.hex]));
   const imageOf = (slug) => categories.find((c) => c.slug === slug)?.image;
   const tiles = [
-    { slug: 'embroidered', title: 'المطرزات الملكية', color: colorMap.maroon || '#6B1420', trim: true },
-    { slug: 'occasions', title: 'عبايات المناسبات', color: colorMap.green || '#1F3D33', trim: true },
-    { slug: 'daily', title: 'إطلالات يومية', color: colorMap.mocha || '#7A6650' },
-    { slug: 'hijab', title: 'الشيلات', color: colorMap.black || '#141414', kind: 'hijab' },
+    { slug: 'embroidered', title: t('tileEmbroidered'), color: colorMap.maroon || '#6B1420', trim: true },
+    { slug: 'occasions', title: t('tileOccasions'), color: colorMap.green || '#1F3D33', trim: true },
+    { slug: 'daily', title: t('tileDaily'), color: colorMap.mocha || '#7A6650' },
+    { slug: 'hijab', title: t('tileHijab'), color: colorMap.black || '#141414', kind: 'hijab' },
   ];
   if (catalogLoading) {
     return (
       <div className="container tiles" aria-busy="true">
-        {tiles.map((t) => <div key={t.slug} className="tile skeleton" aria-hidden="true" />)}
+        {tiles.map((tItem) => <div key={tItem.slug} className="tile skeleton" aria-hidden="true" />)}
       </div>
     );
   }
   return (
     <div className="container tiles">
-      {tiles.map((t, idx) => {
-        const fallbackImg = pickCategoryProductImage(t.slug, idx, fallbackProducts);
-        const image = imageOf(t.slug) || fallbackImg;
+      {tiles.map((tItem, idx) => {
+        const fallbackImg = pickCategoryProductImage(tItem.slug, idx, fallbackProducts);
+        const image = imageOf(tItem.slug) || fallbackImg;
         return (
-          <Link key={t.slug} to={`/collections/${t.slug}`} className="tile">
+          <Link key={tItem.slug} to={`/collections/${tItem.slug}`} className="tile">
             {image ? (
               <LazyImage
                 src={image}
-                alt={t.title}
+                alt={tItem.title}
                 loading="lazy"
                 onError={(e) => {
                   if (fallbackImg && e.currentTarget.src !== fallbackImg) {
@@ -980,9 +986,9 @@ export function CollectionTiles({ fallbackProducts = [] }) {
                 }}
               />
             ) : (
-              <AbayaArt color={t.color} trim={t.trim} kind={t.kind} />
+              <AbayaArt color={tItem.color} trim={tItem.trim} kind={tItem.kind} />
             )}
-            <span className="tile-label">{t.title}<small>تسوقي الآن</small></span>
+            <span className="tile-label">{tItem.title}<small>{t('shopNow')}</small></span>
           </Link>
         );
       })}
@@ -991,10 +997,11 @@ export function CollectionTiles({ fallbackProducts = [] }) {
 }
 
 export function Testimonials({ reviews }) {
+  const { t } = useShop();
   if (reviews === undefined) {
     return (
       <section className="section testimonials" aria-busy="true">
-        <SectionTitle eyebrow="آراء عميلاتنا" title="محبوبة من آلاف العميلات" />
+        <SectionTitle eyebrow={t('reviewsEyebrow')} title={t('reviewsTitle')} />
         <div className="container reviews-grid">
           {[0, 1, 2, 3].map((n) => <div key={n} className="review-skeleton skeleton" />)}
         </div>
@@ -1018,17 +1025,17 @@ export function Testimonials({ reviews }) {
 
   return (
     <section className="section testimonials">
-      <SectionTitle eyebrow="آراء عميلاتنا" title="محبوبة من آلاف العميلات" />
+      <SectionTitle eyebrow={t('reviewsEyebrow')} title={t('reviewsTitle')} />
       <div className="container rating-summary">
         <b>4.8</b>
         <Stars value={5} />
-        <span className="muted">بناءً على 3,142 تقييم</span>
+        <span className="muted">{t('basedOnReviews')}</span>
       </div>
       <InfiniteCardSlider
         slides={slides}
         extraClass="reviews-slider"
-        prevLabel="التقييم السابق"
-        nextLabel="التقييم التالي"
+        prevLabel={t('prevReview')}
+        nextLabel={t('nextReview')}
       />
     </section>
   );

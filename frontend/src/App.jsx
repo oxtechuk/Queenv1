@@ -23,7 +23,7 @@ function ScrollTop() {
 }
 
 export default function App() {
-  const { toast, settings } = useShop();
+  const { toast, settings, t } = useShop();
 
   useEffect(() => {
     const el = document.getElementById('store-schema');
@@ -104,7 +104,7 @@ export default function App() {
       </main>
       <Footer />
       <CartDrawer />
-      <a className="wa-float" href={waUrl(settings?.whatsapp || STORE.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="تواصلي عبر واتساب">
+      <a className="wa-float" href={waUrl(settings?.whatsapp || STORE.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label={t('waChatAria')}>
         <IconWhatsapp width={26} height={26} />
       </a>
       {toast && <div className="toast" role="status">{toast}</div>}

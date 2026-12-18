@@ -12,29 +12,69 @@ export const STORE = {
   instagram: 'https://www.instagram.com/queen99991114',
 };
 
+export const CURRENCIES = [
+  { code: 'AED', symbolAr: 'د.إ', symbolEn: 'AED', nameAr: 'درهم إماراتي', nameEn: 'UAE Dirham', flag: '🇦🇪', rate: 1, decimals: 0 },
+  { code: 'SAR', symbolAr: 'ر.س', symbolEn: 'SAR', nameAr: 'ريال سعودي', nameEn: 'Saudi Riyal', flag: '🇸🇦', rate: 1.02, decimals: 0 },
+  { code: 'KWD', symbolAr: 'د.ك', symbolEn: 'KWD', nameAr: 'دينار كويتي', nameEn: 'Kuwaiti Dinar', flag: '🇰🇼', rate: 0.084, decimals: 2 },
+  { code: 'QAR', symbolAr: 'ر.ق', symbolEn: 'QAR', nameAr: 'ريال قطري', nameEn: 'Qatari Riyal', flag: '🇶🇦', rate: 0.99, decimals: 0 },
+  { code: 'BHD', symbolAr: 'د.ب', symbolEn: 'BHD', nameAr: 'دينار بحريني', nameEn: 'Bahraini Dinar', flag: '🇧🇭', rate: 0.103, decimals: 2 },
+  { code: 'OMR', symbolAr: 'ر.ع', symbolEn: 'OMR', nameAr: 'ريال عماني', nameEn: 'Omani Rial', flag: '🇴🇲', rate: 0.105, decimals: 2 },
+  { code: 'USD', symbolAr: '$', symbolEn: '$', nameAr: 'دولار أمريكي', nameEn: 'US Dollar', flag: '🇺🇸', rate: 0.2723, decimals: 2 },
+];
+
 export function waUrl(phone = STORE.whatsapp, text = '') {
   const digits = String(phone || STORE.whatsapp).replace(/\D/g, '');
   const base = `https://wa.me/${digits}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
-/**
- * The display symbol follows the store settings from the API (set once they load),
- * so changing the currency in the admin panel updates every price on the site.
- */
-let currencySymbol = STORE.currency;
+let aedSymbolAr = STORE.currency;
+let activeCurrencyCode = STORE.currencyCode;
+let activeLang = 'ar';
 
 export function setCurrencySymbol(symbol) {
-  if (symbol) currencySymbol = symbol;
+  if (symbol) aedSymbolAr = symbol;
 }
 
-export function formatPrice(value) {
-  const n = Number(value) || 0;
-  const amount = n.toLocaleString('en-US', {
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-    maximumFractionDigits: 2,
+export function setActiveCurrency(code) {
+  if (CURRENCIES.some((c) => c.code === code)) {
+    activeCurrencyCode = code;
+  }
+}
+
+export function getCurrencyMeta(code = activeCurrencyCode) {
+  const found = CURRENCIES.find((c) => c.code === code) || CURRENCIES[0];
+  if (found.code === 'AED') {
+    return { ...found, symbolAr: aedSymbolAr || found.symbolAr };
+  }
+  return found;
+}
+
+export function setActiveLang(lang) {
+  activeLang = lang === 'en' ? 'en' : 'ar';
+}
+
+export function convertPrice(valueInAed, code = activeCurrencyCode) {
+  const meta = getCurrencyMeta(code);
+  const raw = (Number(valueInAed) || 0) * meta.rate;
+  if (meta.rate === 1) return raw;
+  return meta.decimals === 0 ? Math.round(raw) : Math.round(raw * 100) / 100;
+}
+
+export function formatPrice(valueInAed, code = activeCurrencyCode, lang = activeLang) {
+  const meta = getCurrencyMeta(code);
+  const converted = convertPrice(valueInAed, code);
+  const isInt = Number.isInteger(converted);
+  const fracDigits = meta.rate === 1 ? (isInt ? 0 : 2) : meta.decimals;
+  const amount = converted.toLocaleString('en-US', {
+    minimumFractionDigits: fracDigits,
+    maximumFractionDigits: fracDigits,
   });
-  return `${amount} ${currencySymbol}`;
+  const symbol = lang === 'en' ? meta.symbolEn : meta.symbolAr;
+  if (meta.code === 'USD' && lang === 'en') {
+    return `${symbol}${amount}`;
+  }
+  return `${amount} ${symbol}`;
 }
 
 export function discountPercent(price, compareAt) {

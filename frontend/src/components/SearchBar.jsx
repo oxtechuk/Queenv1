@@ -7,7 +7,7 @@ import AbayaArt from './AbayaArt';
 import { IconClose, IconSearch } from './Icons';
 
 export default function SearchBar({ onClose }) {
-  const { categories } = useShop();
+  const { categories, t, localize } = useShop();
   const navigate = useNavigate();
   const wrapRef = useRef(null);
   const reqIdRef = useRef(0);
@@ -80,7 +80,9 @@ export default function SearchBar({ onClose }) {
   const matchedCats = useMemo(() => {
     if (!trimmed) return categories.slice(0, 5);
     const s = trimmed.toLowerCase();
-    return categories.filter((c) => c.name?.toLowerCase().includes(s) || c.slug?.toLowerCase().includes(s)).slice(0, 5);
+    return categories
+      .filter((c) => c.name?.toLowerCase().includes(s) || c.nameEn?.toLowerCase().includes(s) || c.slug?.toLowerCase().includes(s))
+      .slice(0, 5);
   }, [categories, trimmed]);
 
   const displayProducts = trimmed ? (results.length ? results : (!loading ? suggestions : [])) : suggestions;
@@ -121,27 +123,27 @@ export default function SearchBar({ onClose }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="ابحثي عن عباية، شيلة، رقم الموديل..."
+          placeholder={t('searchPlaceholder')}
           aria-autocomplete="list"
           aria-expanded="true"
         />
         {q && (
-          <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث">
+          <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label={t('clearSearch')}>
             <IconClose width={18} height={18} />
           </button>
         )}
-        <button type="submit" className="btn btn-sm">بحث</button>
+        <button type="submit" className="btn btn-sm">{t('searchBtn')}</button>
       </form>
 
       <div className="search-dropdown">
         <div className="container search-dropdown-inner">
           {matchedCats.length > 0 && (
             <div className="search-section">
-              <span className="search-label">{trimmed ? 'أقسام مطابقة' : 'الأقسام'}</span>
+              <span className="search-label">{trimmed ? t('matchingCategories') : t('categories')}</span>
               <div className="search-cats">
                 {matchedCats.map((c) => (
                   <Link key={c.slug} to={`/collections/${c.slug}`} className="chip" onClick={onClose}>
-                    {c.name}
+                    {localize(c)}
                   </Link>
                 ))}
               </div>
@@ -152,14 +154,14 @@ export default function SearchBar({ onClose }) {
             <div className="row-between">
               <span className="search-label">
                 {loading
-                  ? 'جاري البحث...'
+                  ? t('searching')
                   : trimmed
-                    ? (results.length ? `نتائج البحث (${total})` : `لا توجد نتائج مطابقة لـ «${trimmed}» — قطع مقترحة`)
-                    : 'الأكثر طلباً'}
+                    ? (results.length ? t('searchResultsCount', { count: total }) : t('noMatchSuggestions', { q: trimmed }))
+                    : t('mostRequested')}
               </span>
               {trimmed && total > results.length && (
                 <Link to={`/search?q=${encodeURIComponent(trimmed)}`} className="link-btn" onClick={onClose}>
-                  عرض كل النتائج ({total})
+                  {t('viewAllResults', { count: total })}
                 </Link>
               )}
             </div>
@@ -169,6 +171,8 @@ export default function SearchBar({ onClose }) {
                 {displayProducts.map((p, idx) => {
                   const thumb = p.images?.[0]?.url;
                   const colorHex = p.colors?.[0]?.hex || '#141414';
+                  const pName = localize(p);
+                  const pFabric = localize(p, 'fabric');
                   return (
                     <Link
                       key={p.id}
@@ -180,15 +184,15 @@ export default function SearchBar({ onClose }) {
                     >
                       <span className="search-thumb">
                         {thumb ? (
-                          <img src={thumb} alt={p.name} loading="lazy" />
+                          <img src={thumb} alt={pName} loading="lazy" />
                         ) : (
                           <AbayaArt color={colorHex} trim={p.trim} kind={p.kind} />
                         )}
                       </span>
                       <span className="search-meta">
-                        <b>{p.name}</b>
+                        <b>{pName}</b>
                         <small className="muted">
-                          {[p.code, p.fabric].filter(Boolean).join(' · ')}
+                          {[p.code, pFabric].filter(Boolean).join(' · ')}
                         </small>
                       </span>
                       <span className="search-price">
@@ -200,7 +204,7 @@ export default function SearchBar({ onClose }) {
                 })}
               </div>
             ) : !loading && !showingFallback ? (
-              <p className="muted small">جرّبي البحث باسم العباية، القماش، أو رقم الموديل.</p>
+              <p className="muted small">{t('trySearchHint')}</p>
             ) : null}
           </div>
         </div>

@@ -18,6 +18,7 @@ class CategoryResource extends JsonResource
         return [
             'slug' => $this->slug,
             'name' => $this->name_ar,
+            'nameEn' => $this->name_en ?: $this->name_ar,
             'desc' => $this->description,
             'color' => $this->color_key,
             'image' => $image,

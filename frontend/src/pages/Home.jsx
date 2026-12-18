@@ -6,11 +6,13 @@ import {
   TrustStrip, VideoReels, CollectionTiles, Testimonials,
 } from '../components/HomeSections';
 import { Newsletter } from '../components/Footer';
+import { useShop } from '../context/ShopContext';
 
 /** Undefined while loading (placeholders), otherwise the loaded list (empty on error). */
 const rowItems = (state) => (state.loading ? undefined : state.data?.items || []);
 
 export default function Home() {
+  const { t } = useShop();
   const newArrivals = useAsync(() => getProducts({ category: 'new', perPage: 7 }), []);
   const best = useAsync(() => getProducts({ category: 'best-sellers', sort: 'best', perPage: 8 }), []);
   const hijab = useAsync(() => getProducts({ category: 'hijab', perPage: 4 }), []);
@@ -26,33 +28,33 @@ export default function Home() {
       <CategoryCircles fallbackProducts={fallbackProducts} />
 
       <section className="section">
-        <SectionTitle eyebrow="وصل حديثاً" title="تصاميم جديدة، صُنعت بحب" />
+        <SectionTitle eyebrow={t('newEyebrow')} title={t('newTitle')} />
         <ProductRow products={rowItems(newArrivals)} promo={<PromoCard />} />
-        <div className="center"><Link to="/collections/new" className="btn btn-outline">اكتشفي الجديد</Link></div>
+        <div className="center"><Link to="/collections/new" className="btn btn-outline">{t('discoverNew')}</Link></div>
       </section>
 
       <TrustStrip />
 
       <section className="section">
-        <SectionTitle eyebrow="الأكثر مبيعاً" title="القطع المفضلة لدى عميلاتنا" link="/collections/best-sellers" linkText="عرض الكل" />
+        <SectionTitle eyebrow={t('bestEyebrow')} title={t('bestTitle')} link="/collections/best-sellers" linkText={t('viewAll')} />
         <ProductRow products={rowItems(best)} />
       </section>
 
       <VideoReels fallbackProducts={fallbackProducts} />
 
       <section className="section">
-        <SectionTitle eyebrow="تسوقي حسب المجموعة" title="استكشفي مجموعاتنا" />
+        <SectionTitle eyebrow={t('shopByCollection')} title={t('exploreCollections')} />
         <CollectionTiles fallbackProducts={fallbackProducts} />
       </section>
 
       <section className="section alt">
-        <SectionTitle eyebrow="أكملي إطلالتك" title="الطرح والشيلات" link="/collections/hijab" linkText="عرض الكل" />
+        <SectionTitle eyebrow={t('completeLook')} title={t('hijabSectionTitle')} link="/collections/hijab" linkText={t('viewAll')} />
         <ProductRow products={rowItems(hijab)} />
       </section>
 
       {hasSale && (
         <section className="section">
-          <SectionTitle eyebrow="لفترة محدودة" title="تخفيضات مختارة" link="/collections/sale" linkText="كل التخفيضات" />
+          <SectionTitle eyebrow={t('limitedTime')} title={t('selectedSale')} link="/collections/sale" linkText={t('allSale')} />
           <ProductRow products={rowItems(sale)} />
         </section>
       )}

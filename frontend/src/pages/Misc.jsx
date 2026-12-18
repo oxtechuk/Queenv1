@@ -8,7 +8,7 @@ import { formatPrice } from '../config';
 import { SplitBanner, TrustStrip } from '../components/HomeSections';
 
 export function Wishlist() {
-  const { wishlist } = useShop();
+  const { wishlist, t } = useShop();
   const { data, loading } = useAsync(
     () => (wishlist.length ? getProducts({ ids: wishlist.join(','), perPage: 50 }) : Promise.resolve({ items: [] })),
     [wishlist.join(',')]
@@ -17,15 +17,15 @@ export function Wishlist() {
 
   return (
     <div className="page container">
-      <h1 className="page-title">المفضلة</h1>
+      <h1 className="page-title">{t('wishlist')}</h1>
       {loading && wishlist.length > 0 ? (
         <div className="grid-products">{[1, 2, 3].map((i) => <div key={i} className="skeleton" />)}</div>
       ) : items.length ? (
         <div className="grid-products">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>
       ) : (
         <div className="empty">
-          <p>لم تضيفي أي منتج للمفضلة بعد.</p>
-          <Link className="btn" to="/collections/abayas">تصفحي العباءات</Link>
+          <p>{t('wishlistEmpty')}</p>
+          <Link className="btn" to="/collections/abayas">{t('browseAbayas')}</Link>
         </div>
       )}
     </div>
@@ -33,7 +33,7 @@ export function Wishlist() {
 }
 
 export function Account() {
-  const { user, authLogin, authRegister, authLogout } = useShop();
+  const { user, authLogin, authRegister, authLogout, t } = useShop();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', phone: '', email: '', login: '', password: '' });
   const [error, setError] = useState('');
@@ -66,7 +66,7 @@ export function Account() {
         });
       }
     } catch (err) {
-      setError(err.message || 'تعذر إتمام العملية');
+      setError(err.message || t('opError'));
     } finally {
       setBusy(false);
     }
@@ -76,13 +76,13 @@ export function Account() {
     return (
       <div className="page container narrow">
         <div className="row-between">
-          <h1 className="page-title">أهلاً {user.name}</h1>
-          <button className="btn btn-outline btn-sm" onClick={authLogout}>تسجيل الخروج</button>
+          <h1 className="page-title">{t('welcomeName', { name: user.name })}</h1>
+          <button className="btn btn-outline btn-sm" onClick={authLogout}>{t('logoutBtn')}</button>
         </div>
         <p className="muted">{user.phone} {user.email ? `· ${user.email}` : ''}</p>
-        <h3>طلباتي</h3>
+        <h3>{t('myOrders')}</h3>
         {orders.length === 0 ? (
-          <p className="muted">لا توجد طلبات مسجلة بعد.</p>
+          <p className="muted">{t('noOrdersYet')}</p>
         ) : (
           <div className="summary">
             {orders.map((o) => (
@@ -102,25 +102,25 @@ export function Account() {
 
   return (
     <div className="page container narrow">
-      <h1 className="page-title">{mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}</h1>
+      <h1 className="page-title">{mode === 'login' ? t('login') : t('createAccountTitle')}</h1>
       <form className="auth" onSubmit={submit}>
         {mode === 'register' ? (
           <>
-            <label>الاسم الكامل<input required value={form.name} onChange={set('name')} /></label>
-            <label>رقم الجوال<input required type="tel" placeholder="05xxxxxxxx" value={form.phone} onChange={set('phone')} /></label>
-            <label>البريد الإلكتروني (اختياري)<input type="email" value={form.email} onChange={set('email')} /></label>
+            <label>{t('fullName')}<input required value={form.name} onChange={set('name')} /></label>
+            <label>{t('phoneLabel')}<input required type="tel" placeholder="05xxxxxxxx" value={form.phone} onChange={set('phone')} /></label>
+            <label>{t('emailOptional')}<input type="email" value={form.email} onChange={set('email')} /></label>
           </>
         ) : (
-          <label>رقم الجوال أو البريد الإلكتروني<input required value={form.login} onChange={set('login')} /></label>
+          <label>{t('phoneOrEmail')}<input required value={form.login} onChange={set('login')} /></label>
         )}
-        <label>كلمة المرور<input type="password" required value={form.password} onChange={set('password')} /></label>
+        <label>{t('passwordLabel')}<input type="password" required value={form.password} onChange={set('password')} /></label>
         {error && <p className="error small">{error}</p>}
-        <button className="btn btn-block" disabled={busy}>{busy ? 'جاري التنفيذ...' : mode === 'login' ? 'دخول' : 'تسجيل'}</button>
+        <button className="btn btn-block" disabled={busy}>{busy ? t('processing') : mode === 'login' ? t('signInBtn') : t('registerBtn')}</button>
         <p className="center muted small">
           {mode === 'login' ? (
-            <>ليس لديك حساب؟ <button type="button" className="link-btn" onClick={() => { setMode('register'); setError(''); }}>إنشاء حساب جديد</button></>
+            <>{t('noAccountPrompt')} <button type="button" className="link-btn" onClick={() => { setMode('register'); setError(''); }}>{t('createAccountTitle')}</button></>
           ) : (
-            <>لديك حساب بالفعل؟ <button type="button" className="link-btn" onClick={() => { setMode('login'); setError(''); }}>تسجيل الدخول</button></>
+            <>{t('hasAccountPrompt')} <button type="button" className="link-btn" onClick={() => { setMode('login'); setError(''); }}>{t('login')}</button></>
           )}
         </p>
       </form>
@@ -129,58 +129,48 @@ export function Account() {
 }
 
 export function About() {
+  const { t } = useShop();
   return (
     <div className="page">
-      <div className="collection-hero"><div className="container"><h1>قصتنا</h1></div></div>
+      <div className="collection-hero"><div className="container"><h1>{t('ourStory')}</h1></div></div>
       <SplitBanner />
       <TrustStrip />
     </div>
   );
 }
 
-const PAGES = {
-  returns: ['الاستبدال والاسترجاع', 'يمكنك الاستبدال أو الاسترجاع خلال 14 يوماً من الاستلام بشرط أن تكون القطعة بحالتها الأصلية.'],
-  sizes: ['دليل المقاسات', 'مقاسات العبايات المتوفرة: 52 · 54 · 56 · 58 · 60 (الطول بالإنش). غير متأكدة من المقاس؟ راسلينا على الواتساب وسنساعدك فوراً.'],
-  faq: ['الأسئلة الشائعة', 'للاستفسارات تواصلي معنا عبر الواتساب وسنرد عليك في أسرع وقت.'],
-  privacy: ['سياسة الخصوصية', 'نحترم خصوصيتك ولا نشارك بياناتك مع أي طرف ثالث.'],
-  terms: ['الشروط والأحكام', 'باستخدامك للمتجر فإنك توافقين على الشروط والأحكام.'],
-};
-
 export function StaticPage() {
   const { slug } = useParams();
+  const { t } = useShop();
+  const cards = t('shippingPageCards');
+  const pages = t('staticPages');
 
   if (slug === 'shipping') {
     return (
       <div className="page container narrow">
-        <h1 className="page-title">الشحن والتوصيل</h1>
+        <h1 className="page-title">{t('footerShipping')}</h1>
         <div className="shipping-cards">
           <section className="shipping-card">
-            <h3>🚚 التوصيل داخل الإمارات (يومياً)</h3>
-            <p className="muted">توصيل يومي لجميع الإمارات برسوم <b>35 د.إ</b>، عدا المنطقة الغربية والمناطق البعيدة من العين برسوم <b>50 د.إ</b>.</p>
+            <h3>{cards.uaeTitle}</h3>
+            <p className="muted">{cards.uaeDesc.replace('{std}', formatPrice(35)).replace('{remote}', formatPrice(50))}</p>
             <ul>
-              <li>دوام عمل 7 أيام في الأسبوع بدون عطلات</li>
-              <li>التوصيل من الباب للباب مباشرة لعنوانك</li>
-              <li>متابعة فورية لحالة الطلب عبر الواتساب</li>
+              {cards.uaeBullets.map((b) => <li key={b}>{b}</li>)}
             </ul>
           </section>
 
           <section className="shipping-card">
-            <h3>🚚 الشحن البري إلى دول الخليج</h3>
-            <p className="muted">إذا كان وزن الشحنة كيلو واحد أو أقل، رسوم الشحن <b>75 د.إ</b>، ولكل كيلو إضافي <b>25 د.إ</b>.</p>
+            <h3>{cards.landTitle}</h3>
+            <p className="muted">{cards.landDesc.replace('{base}', formatPrice(75)).replace('{extra}', formatPrice(25))}</p>
             <ul>
-              <li>توصيل من الباب للباب خلال <b>5 إلى 7 أيام</b></li>
-              <li>رابط تتبع خاص لكل شحنة</li>
-              <li>تغليف مجاني للحفاظ على سلامة الشحنة 📦</li>
+              {cards.landBullets.map((b) => <li key={b}>{b}</li>)}
             </ul>
           </section>
 
           <section className="shipping-card">
-            <h3>✈️ الشحن الجوي إلى دول الخليج</h3>
-            <p className="muted">إذا كان وزن الشحنة كيلو واحد أو أقل، رسوم الشحن <b>90 د.إ</b>، ولكل كيلو إضافي <b>55 د.إ</b>.</p>
+            <h3>{cards.airTitle}</h3>
+            <p className="muted">{cards.airDesc.replace('{base}', formatPrice(90)).replace('{extra}', formatPrice(55))}</p>
             <ul>
-              <li>توصيل سريع من الباب للباب خلال <b>3 إلى 5 أيام</b></li>
-              <li>رابط تتبع خاص لكل شحنة</li>
-              <li>تغليف مجاني للحفاظ على سلامة الشحنة 📦</li>
+              {cards.airBullets.map((b) => <li key={b}>{b}</li>)}
             </ul>
           </section>
         </div>
@@ -188,7 +178,7 @@ export function StaticPage() {
     );
   }
 
-  const [title, body] = PAGES[slug] || ['الصفحة غير موجودة', ''];
+  const [title, body] = pages[slug] || [t('pageNotFound'), ''];
   return (
     <div className="page container narrow">
       <h1 className="page-title">{title}</h1>

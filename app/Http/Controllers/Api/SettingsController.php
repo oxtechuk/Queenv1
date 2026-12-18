@@ -108,6 +108,7 @@ class SettingsController extends Controller
                 return [
                     'id' => $reel->id,
                     'title' => $reel->title_ar ?: $reel->title_en ?: ($product?->name_ar ?? ''),
+                    'titleEn' => $reel->title_en ?: $reel->title_ar ?: ($product?->name_en ?: $product?->name_ar ?? ''),
                     'sourceType' => $source['sourceType'],
                     'videoUrl' => $source['videoUrl'],
                     'embedUrl' => $source['embedUrl'],
@@ -117,6 +118,7 @@ class SettingsController extends Controller
                         'id' => $product->id,
                         'slug' => $product->slug,
                         'name' => $product->name_ar,
+                        'nameEn' => $product->name_en ?: $product->name_ar,
                         'price' => $price,
                         'compareAt' => $compareAt,
                         'image' => $product->primaryImage?->url,
@@ -142,6 +144,7 @@ class SettingsController extends Controller
             ->map(fn (Color $c) => [
                 'key' => $c->key,
                 'name' => $c->name_ar,
+                'nameEn' => $c->name_en ?: $c->name_ar,
                 'hex' => $c->hex,
             ]);
 
@@ -167,6 +170,7 @@ class SettingsController extends Controller
             ->map(fn (ShippingCity $c) => [
                 'id' => $c->id,
                 'name' => $c->name_ar,
+                'nameEn' => $c->name_en ?: $c->name_ar,
                 'country' => $c->country,
                 'rate' => (float) $c->rate,
                 'freeOver' => $c->free_over !== null ? (float) $c->free_over : null,

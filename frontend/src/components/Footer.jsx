@@ -8,6 +8,7 @@ import { subscribe } from '../api';
 import { useShop } from '../context/ShopContext';
 
 export function Newsletter() {
+  const { t } = useShop();
   const [email, setEmail] = useState('');
   const [done, setDone] = useState(false);
   const submit = async (e) => {
@@ -20,15 +21,15 @@ export function Newsletter() {
     <section className="newsletter">
       <div className="container newsletter-inner">
         <div>
-          <h2>انضمي لعائلة كوين سهيلة</h2>
-          <p>اشتركي ليصلك جديد التشكيلات والعروض الحصرية قبل الجميع.</p>
+          <h2>{t('newsletterTitle')}</h2>
+          <p>{t('newsletterDesc')}</p>
         </div>
         {done ? (
-          <p className="newsletter-done">شكراً لاشتراكك</p>
+          <p className="newsletter-done">{t('newsletterDone')}</p>
         ) : (
           <form onSubmit={submit}>
-            <input type="email" required placeholder="بريدك الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="btn btn-gold" type="submit">اشتراك</button>
+            <input type="email" required placeholder={t('newsletterPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className="btn btn-gold" type="submit">{t('subscribeBtn')}</button>
           </form>
         )}
       </div>
@@ -37,7 +38,7 @@ export function Newsletter() {
 }
 
 export default function Footer() {
-  const { settings } = useShop();
+  const { settings, t } = useShop();
   const [openCol, setOpenCol] = useState(null);
   const whatsapp = settings?.whatsapp || STORE.whatsapp;
   const email = settings?.email || STORE.email;
@@ -60,7 +61,7 @@ export default function Footer() {
             <Monogram size={46} color="var(--gold)" />
           )}
           <p className="footer-name">QUEEN SOUHAILA</p>
-          <p className="footer-tagline">عبايات خليجية فاخرة، مصممة لتليق بجمالك في كل مناسبة.</p>
+          <p className="footer-tagline">{t('footerTagline')}</p>
           <div className="socials">
             <a href={instagramHref} target="_blank" rel="noopener noreferrer" aria-label="انستقرام"><IconInstagram /></a>
             {social.tiktok ? <a href={social.tiktok} target="_blank" rel="noopener noreferrer" aria-label="تيك توك"><IconTiktok /></a> : <a href="#top" aria-label="تيك توك"><IconTiktok /></a>}
@@ -70,13 +71,13 @@ export default function Footer() {
         </div>
 
         <div className="footer-col footer-shop">
-          <h4>المتجر</h4>
+          <h4>{t('footerShop')}</h4>
           <div className="footer-col-body">
-            <Link to="/collections/new">وصل حديثاً</Link>
-            <Link to="/collections/abayas">العباءات</Link>
-            <Link to="/collections/hijab">الطرح والشيلات</Link>
-            <Link to="/collections/sets">الأطقم</Link>
-            <Link to="/collections/sale">تخفيضات</Link>
+            <Link to="/collections/new">{t('newArrivals')}</Link>
+            <Link to="/collections/abayas">{t('shopAbayas') === 'Shop Abayas' ? 'Abayas' : 'العباءات'}</Link>
+            <Link to="/collections/hijab">{t('hijabSectionTitle')}</Link>
+            <Link to="/collections/sets">{t('cart') === 'Bag' ? 'Sets' : 'الأطقم'}</Link>
+            <Link to="/collections/sale">{t('footerSale')}</Link>
           </div>
         </div>
 
@@ -87,14 +88,14 @@ export default function Footer() {
             onClick={() => toggle('help')}
             aria-expanded={openCol === 'help'}
           >
-            <span>المساعدة</span>
+            <span>{t('footerHelp')}</span>
             <IconChevron dir="down" width={16} height={16} />
           </button>
           <div className="footer-col-body">
-            <Link to="/page/shipping">الشحن والتوصيل</Link>
-            <Link to="/page/returns">الاستبدال والاسترجاع</Link>
-            <Link to="/page/sizes">دليل المقاسات</Link>
-            <Link to="/page/faq">الأسئلة الشائعة</Link>
+            <Link to="/page/shipping">{t('footerShipping')}</Link>
+            <Link to="/page/returns">{t('footerReturns')}</Link>
+            <Link to="/page/sizes">{t('footerSizes')}</Link>
+            <Link to="/page/faq">{t('footerFaq')}</Link>
           </div>
         </div>
 
@@ -105,23 +106,23 @@ export default function Footer() {
             onClick={() => toggle('contact')}
             aria-expanded={openCol === 'contact'}
           >
-            <span>تواصلي معنا</span>
+            <span>{t('footerContact')}</span>
             <IconChevron dir="down" width={16} height={16} />
           </button>
           <div className="footer-col-body">
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer">واتساب: {phone}</a>
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer">{t('cart') === 'Bag' ? 'WhatsApp' : 'واتساب'}: {phone}</a>
             <a href={`mailto:${email}`}>{email}</a>
-            <span>الإمارات العربية المتحدة</span>
-            <span>السبت – الخميس: 10ص – 10م</span>
+            <span>{t('footerUae')}</span>
+            <span>{t('footerHours')}</span>
           </div>
         </div>
       </div>
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <div className="footer-copy">
-            <span>© {new Date().getFullYear()} Queen Souhaila Abaya. جميع الحقوق محفوظة.</span>
+            <span>© {new Date().getFullYear()} Queen Souhaila Abaya. {t('footerRights')}</span>
             <span className="footer-credit">
-              تم التطوير من قِبل{' '}
+              {t('footerDevBy')}{' '}
               <a href="https://launchlabstudio.ae/" target="_blank" rel="noopener noreferrer">
                 Launch Lab Studio
               </a>
@@ -130,14 +131,14 @@ export default function Footer() {
               </a>
             </span>
           </div>
-          <div className="payments" aria-label="طرق الدفع المتاحة">
+          <div className="payments" aria-label={t('footerPaymentsAria')}>
             {['visa', 'mastercard', 'apple', 'tabby', 'tamara'].map((p) => (
               <PaymentBadge key={p} method={p} />
             ))}
           </div>
           <div className="legal">
-            <Link to="/page/privacy">سياسة الخصوصية</Link>
-            <Link to="/page/terms">الشروط والأحكام</Link>
+            <Link to="/page/privacy">{t('footerPrivacy')}</Link>
+            <Link to="/page/terms">{t('footerTerms')}</Link>
           </div>
         </div>
       </div>

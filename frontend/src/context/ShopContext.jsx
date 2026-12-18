@@ -18,7 +18,8 @@ import {
   validateCoupon,
 } from '../api';
 import { ANNOUNCEMENTS, CATEGORIES, COLORS, MENU, SIZES } from '../data/categories';
-import { STORE, setCurrencySymbol } from '../config';
+import { STORE, CURRENCIES, setActiveCurrency, setActiveLang, setCurrencySymbol } from '../config';
+import { t as translate, localizeEntity, localizeText } from '../i18n';
 
 const ShopContext = createContext(null);
 
@@ -48,6 +49,18 @@ export function ShopProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [coupon, setCoupon] = useState(null);
   const [user, setUser] = useState(null);
+  const [lang, setLang] = useState(() => {
+    const saved = load('qs_lang', 'ar');
+    const initial = saved === 'en' ? 'en' : 'ar';
+    setActiveLang(initial);
+    return initial;
+  });
+  const [currency, setCurrency] = useState(() => {
+    const saved = load('qs_currency', STORE.currencyCode);
+    const initial = CURRENCIES.some((c) => c.code === saved) ? saved : STORE.currencyCode;
+    setActiveCurrency(initial);
+    return initial;
+  });
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [categories, setCategories] = useState(CATEGORIES);
@@ -62,6 +75,17 @@ export function ShopProvider({ children }) {
   useEffect(() => {
     save('qs_wishlist', wishlist);
   }, [wishlist]);
+  useEffect(() => {
+    save('qs_lang', lang);
+    setActiveLang(lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.title = translate(lang, 'siteTitle');
+  }, [lang]);
+  useEffect(() => {
+    save('qs_currency', currency);
+    setActiveCurrency(currency);
+  }, [currency]);
 
   useEffect(() => {
     if (!toast) return;
@@ -247,6 +271,9 @@ export function ShopProvider({ children }) {
       setToast('تم تسجيل الخروج');
     };
 
+    const toggleLang = () => setLang((cur) => (cur === 'ar' ? 'en' : 'ar'));
+    const t = (key, vars) => translate(lang, key, vars);
+
     return {
       cart,
       cartCount,
@@ -275,8 +302,17 @@ export function ShopProvider({ children }) {
       colors,
       sizes,
       catalogLoading,
+      lang,
+      setLang,
+      toggleLang,
+      isRtl: lang !== 'en',
+      currency,
+      setCurrency,
+      t,
+      localize: (item, field) => localizeEntity(item, lang, field),
+      localizeText: (txt) => localizeText(txt, lang),
     };
-  }, [cart, wishlist, cartOpen, toast, coupon, user, settings, categories, menu, colors, sizes, catalogLoading]);
+  }, [cart, wishlist, cartOpen, toast, coupon, user, settings, categories, menu, colors, sizes, catalogLoading, lang, currency]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

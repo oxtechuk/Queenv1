@@ -20,6 +20,7 @@ class ProductResource extends JsonResource
             ->map(fn ($color) => [
                 'key' => $color->key,
                 'name' => $color->name_ar,
+                'nameEn' => $color->name_en ?: $color->name_ar,
                 'hex' => $color->hex,
             ]);
 
@@ -36,9 +37,11 @@ class ProductResource extends JsonResource
             'code' => $this->code,
             'slug' => $this->slug,
             'name' => $this->name_ar,
+            'nameEn' => $this->name_en ?: $this->name_ar,
             'categories' => $this->categories->pluck('slug')->values(),
             'kind' => $this->kind,
             'fabric' => $this->fabric?->name_ar ?? '',
+            'fabricEn' => $this->fabric?->name_en ?: ($this->fabric?->name_ar ?? ''),
             'price' => $this->currentPrice(),
             'compareAt' => $this->isOnSale()
                 ? (float) $this->price

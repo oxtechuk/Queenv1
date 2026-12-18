@@ -5,23 +5,14 @@ import { IconFilter, IconClose } from '../components/Icons';
 import { getProducts } from '../api';
 import { useAsync } from '../api/useAsync';
 import { useShop } from '../context/ShopContext';
-import { STORE } from '../config';
-
-const SORTS = [
-  { v: 'featured', l: 'مميز' },
-  { v: 'best', l: 'الأكثر مبيعاً' },
-  { v: 'newest', l: 'الأحدث' },
-  { v: 'price-asc', l: 'السعر من الأقل للأعلى' },
-  { v: 'price-desc', l: 'السعر من الأعلى للأقل' },
-  { v: 'name-asc', l: 'أبجدياً أ - ي' },
-];
+import { formatPrice } from '../config';
 
 export default function Collection({ search = false }) {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const { categories, colors: palette, sizes: sizeOptions, settings } = useShop();
+  const { categories, colors: palette, sizes: sizeOptions, lang, t, localize } = useShop();
 
   const category = categories.find((c) => c.slug === slug);
   const q = params.get('q') || '';
@@ -53,18 +44,19 @@ export default function Collection({ search = false }) {
       (vals.includes(value) ? vals.filter((x) => x !== value) : [...vals, value]).forEach((x) => n.append(key, x));
     });
 
-  const title = search ? `نتائج البحث عن "${q}"` : category?.name || 'كل المنتجات';
+  const title = search ? t('searchResultsTitle', { q }) : (category ? localize(category) : t('allProductsTitle'));
   const heroImage = !search ? category?.heroImage : null;
   const activeCount = colors.length + sizes.length + (maxPrice ? 1 : 0) + (fabric ? 1 : 0);
+  const sorts = t('sorts');
 
   const filters = (
     <div className="filters">
       <div className="filters-head only-mobile">
-        <h3>الفلاتر</h3>
-        <button className="icon-btn" onClick={() => setFiltersOpen(false)} aria-label="إغلاق"><IconClose /></button>
+        <h3>{t('filtersTitle')}</h3>
+        <button className="icon-btn" onClick={() => setFiltersOpen(false)} aria-label={t('close')}><IconClose /></button>
       </div>
       <fieldset>
-        <legend>المقاس</legend>
+        <legend>{t('sizeLabel')}</legend>
         <div className="chips">
           {sizeOptions.map((s) => (
             <button key={s} className={`chip ${sizes.includes(s) ? 'active' : ''}`} onClick={() => toggleMulti('size', s)}>{s}</button>
@@ -72,28 +64,28 @@ export default function Collection({ search = false }) {
         </div>
       </fieldset>
       <fieldset>
-        <legend>اللون</legend>
+        <legend>{t('colorLabel')}</legend>
         <div className="color-filter">
           {palette.map((c) => (
             <label key={c.key} className={colors.includes(c.key) ? 'active' : ''}>
               <input type="checkbox" checked={colors.includes(c.key)} onChange={() => toggleMulti('color', c.key)} />
               <span className="swatch" style={{ background: c.hex }} />
-              {c.name}
+              {localize(c)}
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend>السعر الأقصى: {maxPrice || 700} {settings?.currency || STORE.currency}</legend>
+        <legend>{t('maxPriceLabel')}: {formatPrice(maxPrice || 700)}</legend>
         <input
           type="range" min="50" max="700" step="10" value={maxPrice || 700}
           onChange={(e) => update((n) => (e.target.value === '700' ? n.delete('max') : n.set('max', e.target.value)))}
         />
       </fieldset>
       {activeCount > 0 && (
-        <button className="link-btn" onClick={() => setParams(q ? { q } : {})}>مسح كل الفلاتر ({activeCount})</button>
+        <button className="link-btn" onClick={() => setParams(q ? { q } : {})}>{t('clearAllFilters', { n: activeCount })}</button>
       )}
-      <button className="btn btn-block only-mobile" onClick={() => setFiltersOpen(false)}>عرض النتائج ({data?.total ?? 0})</button>
+      <button className="btn btn-block only-mobile" onClick={() => setFiltersOpen(false)}>{t('showResultsCount', { n: data?.total ?? 0 })}</button>
     </div>
   );
 
@@ -104,12 +96,12 @@ export default function Collection({ search = false }) {
         style={heroImage ? { backgroundImage: `url("${heroImage}")` } : undefined}
       >
         <div className="container">
-          <nav className="breadcrumb"><Link to="/">الرئيسية</Link> / <span>{title}</span></nav>
+          <nav className="breadcrumb"><Link to="/">{t('home')}</Link> / <span>{title}</span></nav>
           <h1>{title}</h1>
           {category?.desc && (
             <p className={`collection-desc ${expanded ? 'open' : ''}`}>
-              {category.desc} نحرص في كوين سهيلة على اختيار أجود الأقمشة وتنفيذ كل قطعة بعناية لتمنحك إطلالة راقية تدوم.
-              {' '}<button className="link-btn" onClick={() => setExpanded((x) => !x)}>{expanded ? 'إخفاء' : 'اقرئي المزيد'}</button>
+              {lang === 'en' ? '' : `${category.desc} `}{t('collectionDescSuffix')}
+              {' '}<button className="link-btn" onClick={() => setExpanded((x) => !x)}>{expanded ? t('hide') : t('readMore')}</button>
             </p>
           )}
         </div>
@@ -122,13 +114,13 @@ export default function Collection({ search = false }) {
         <div>
           <div className="toolbar">
             <button className="btn btn-outline btn-sm only-mobile" onClick={() => setFiltersOpen(true)}>
-              <IconFilter width={16} height={16} /> الفلاتر {activeCount > 0 && `(${activeCount})`}
+              <IconFilter width={16} height={16} /> {t('filtersTitle')} {activeCount > 0 && `(${activeCount})`}
             </button>
-            <span className="muted">{data?.total ?? 0} منتج</span>
+            <span className="muted">{t('productCount', { n: data?.total ?? 0 })}</span>
             <label className="sort">
-              الترتيب حسب:
+              {t('sortBy')}
               <select value={sort} onChange={(e) => update((n) => n.set('sort', e.target.value))}>
-                {SORTS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
+                {sorts.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
               </select>
             </label>
           </div>
@@ -141,8 +133,8 @@ export default function Collection({ search = false }) {
             </div>
           ) : (
             <div className="empty">
-              <p>لا توجد منتجات مطابقة.</p>
-              <Link className="btn" to="/collections/abayas">تصفحي كل العباءات</Link>
+              <p>{t('noMatchingProducts')}</p>
+              <Link className="btn" to="/collections/abayas">{t('shopAbayas')}</Link>
             </div>
           )}
 
