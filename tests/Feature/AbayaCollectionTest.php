@@ -119,19 +119,36 @@ class AbayaCollectionTest extends TestCase
             ->assertJsonPath('total', 485);
     }
 
-    public function test_configuring_abaya_sizes_adds_letter_sizes_and_keeps_existing_numeric_sizes(): void
+    public function test_attaching_abaya_sizes_adds_only_missing_variants_and_keeps_existing_ones(): void
     {
         $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
         $numericSize = Size::query()->create(['label' => '54', 'sort_order' => 99]);
-        $product = Product::query()->create(['code' => 'T1', 'slug' => 't1', 'name_ar' => 'عباية', 'price' => 100]);
-        $variant = $product->variants()->create(['color_id' => $color->id, 'size_id' => $numericSize->id, 'sku' => 'T1-B-54', 'stock' => 5]);
+        $product = Product::query()->create(['code' => 'T1', 'slug' => 't1', 'name_ar' => 'عباية', 'kind' => 'abaya', 'price' => 650]);
+        $variant = $product->variants()->create(['color_id' => $color->id, 'size_id' => $numericSize->id, 'sku' => 'T1-B-54', 'stock' => 3, 'price_override' => 700]);
 
-        AbayaCollectionSeeder::configureAbayaSizes();
+        $created = AbayaCollectionSeeder::attachAbayaSizesToProducts();
 
+        $this->assertSame(9, $created);
         $this->getJson('/api/sizes')
             ->assertOk()
             ->assertExactJson(['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60']);
-        $this->assertSame($numericSize->id, $variant->fresh()->size_id);
-        $this->assertSame(5, $variant->fresh()->stock);
+        $this->assertSame(
+            ['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60'],
+            $this->getJson('/api/products/t1')->assertOk()->json('sizes')
+        );
+        $this->assertSame(['size_id' => $numericSize->id, 'stock' => 3, 'price_override' => 700.0], $variant->fresh()->only('size_id', 'stock', 'price_override'));
+        $this->assertSame(650.0, (float) $product->fresh()->price);
+    }
+
+    public function test_attaching_abaya_sizes_skips_hijabs(): void
+    {
+        $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
+        $oneSize = Size::query()->create(['label' => 'مقاس واحد']);
+        $hijab = Product::query()->create(['code' => 'H1', 'slug' => 'h1', 'name_ar' => 'شيلة', 'kind' => 'hijab', 'price' => 100]);
+        $hijab->variants()->create(['color_id' => $color->id, 'size_id' => $oneSize->id, 'sku' => 'H1-B-ONE']);
+
+        AbayaCollectionSeeder::attachAbayaSizesToProducts();
+
+        $this->assertSame(1, $hijab->variants()->count());
     }
 }

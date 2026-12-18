@@ -50,6 +50,35 @@ class AbayaCollectionSeeder extends Seeder
     }
 
     /**
+     * Give every abaya and set every abaya size in each color it is already sold in.
+     *
+     * Only missing color/size variants are created. Existing variants, stock, prices, images
+     * and product details are never changed.
+     *
+     * @return int Number of variants created.
+     */
+    public static function attachAbayaSizesToProducts(int $stockPerNewVariant = 10): int
+    {
+        $sizeIds = self::configureAbayaSizes();
+        $generator = app(ProductVariantGenerator::class);
+        $created = 0;
+
+        Product::query()
+            ->whereIn('kind', ['abaya', 'set'])
+            ->with('variants:id,product_id,color_id')
+            ->each(function (Product $product) use ($generator, $sizeIds, $stockPerNewVariant, &$created): void {
+                $colorIds = $product->variants->pluck('color_id')->unique()->values()->all();
+                if ($colorIds === []) {
+                    return;
+                }
+
+                $created += $generator->generate($product, $colorIds, $sizeIds, $stockPerNewVariant);
+            });
+
+        return $created;
+    }
+
+    /**
      * @return list<string>
      */
     public static function abayaCareAr(): array
