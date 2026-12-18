@@ -27,7 +27,26 @@ class AbayaCollectionSeeder extends Seeder
      */
     public static function abayaSizes(): array
     {
-        return ['52', '54', '56', '58', '60'];
+        return ['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60'];
+    }
+
+    /**
+     * Create the abaya sizes that are missing and put all of them in display order.
+     *
+     * @return list<int>
+     */
+    public static function configureAbayaSizes(): array
+    {
+        $sizeIds = [];
+        foreach (self::abayaSizes() as $index => $label) {
+            $size = Size::query()->updateOrCreate(
+                ['label' => $label],
+                ['sort_order' => $index + 1]
+            );
+            $sizeIds[] = $size->id;
+        }
+
+        return $sizeIds;
     }
 
     /**
@@ -385,15 +404,8 @@ class AbayaCollectionSeeder extends Seeder
             }
 
             // Do not delete or overwrite existing products edited in production; only seed missing products.
-            // Configure abaya sizes 52 to 60.
-            $sizeIds = [];
-            foreach (self::abayaSizes() as $index => $label) {
-                $size = Size::query()->updateOrCreate(
-                    ['label' => $label],
-                    ['sort_order' => $index + 1]
-                );
-                $sizeIds[] = $size->id;
-            }
+            // Configure abaya sizes S to XXL and 52 to 60.
+            $sizeIds = self::configureAbayaSizes();
             Size::query()
                 ->whereNotIn('label', self::abayaSizes())
                 ->whereDoesntHave('variants')
@@ -521,7 +533,7 @@ class AbayaCollectionSeeder extends Seeder
                     'city' => 'الشارقة',
                     'rating' => 5,
                     'date' => '2026-12-12',
-                    'body' => 'حواف المخمل الأسود مع الموكا عطت العباية فخامة مو طبيعية، والشحن وصلني ثاني يوم بـ 20 درهم بس.',
+                    'body' => 'حواف المخمل الأسود مع البني المشجر عطت العباية فخامة مو طبيعية، والشحن وصلني ثاني يوم بـ 20 درهم بس.',
                 ],
                 [
                     'code' => 'QS304',

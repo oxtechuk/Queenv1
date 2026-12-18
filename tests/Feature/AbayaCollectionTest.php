@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Color;
 use App\Models\Product;
+use App\Models\Size;
 use Database\Seeders\AbayaCollectionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -32,13 +34,13 @@ class AbayaCollectionTest extends TestCase
         $seededItem = collect($products)->firstWhere('code', 'QS302');
         $this->assertSame(500.0, (float) $seededItem['price']);
         $this->assertNull($seededItem['compareAt']);
-        $this->assertSame(['52', '54', '56', '58', '60'], $seededItem['sizes']);
+        $this->assertSame(['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60'], $seededItem['sizes']);
         $this->assertNotEmpty($seededItem['care']);
         $this->assertNotEmpty($seededItem['images']);
 
         $this->getJson('/api/sizes')
             ->assertOk()
-            ->assertExactJson(['52', '54', '56', '58', '60']);
+            ->assertExactJson(['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60']);
 
         $this->postJson('/api/coupons/validate', ['code' => 'QUEEN10', 'subtotal' => 500])
             ->assertOk()
@@ -68,7 +70,7 @@ class AbayaCollectionTest extends TestCase
         $item = [
             'id' => $seededItem['id'],
             'color' => ['key' => $seededItem['colors'][0]['key']],
-            'size' => '54',
+            'size' => 'M',
             'qty' => 1,
         ];
 
@@ -115,5 +117,21 @@ class AbayaCollectionTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('total', 485);
+    }
+
+    public function test_configuring_abaya_sizes_adds_letter_sizes_and_keeps_existing_numeric_sizes(): void
+    {
+        $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
+        $numericSize = Size::query()->create(['label' => '54', 'sort_order' => 99]);
+        $product = Product::query()->create(['code' => 'T1', 'slug' => 't1', 'name_ar' => 'عباية', 'price' => 100]);
+        $variant = $product->variants()->create(['color_id' => $color->id, 'size_id' => $numericSize->id, 'sku' => 'T1-B-54', 'stock' => 5]);
+
+        AbayaCollectionSeeder::configureAbayaSizes();
+
+        $this->getJson('/api/sizes')
+            ->assertOk()
+            ->assertExactJson(['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60']);
+        $this->assertSame($numericSize->id, $variant->fresh()->size_id);
+        $this->assertSame(5, $variant->fresh()->stock);
     }
 }

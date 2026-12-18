@@ -103,6 +103,21 @@ export default function Collection({ search = false }) {
       (vals.includes(value) ? vals.filter((x) => x !== value) : [...vals, value]).forEach((x) => n.append(key, x));
     });
 
+  /** Sizes typed in by the shopper that are not part of the store's size list. */
+  const customSizes = sizes.filter((s) => !sizeOptions.includes(s));
+  const [customSizeOpen, setCustomSizeOpen] = useState(false);
+  const [customSize, setCustomSize] = useState('');
+
+  const addCustomSize = (e) => {
+    e.preventDefault();
+    const typed = customSize.trim();
+    if (!typed) return;
+    const value = sizeOptions.find((s) => s.toLowerCase() === typed.toLowerCase()) || typed.toUpperCase();
+    if (!sizes.includes(value)) toggleMulti('size', value);
+    setCustomSize('');
+    setCustomSizeOpen(false);
+  };
+
   const title = search ? t('searchResultsTitle', { q }) : (category ? localize(category) : t('allProductsTitle'));
   const heroImage = !search ? category?.heroImage : null;
   const activeCount = colors.length + sizes.length + (maxPrice ? 1 : 0) + (fabric ? 1 : 0);
@@ -134,10 +149,29 @@ export default function Collection({ search = false }) {
       <fieldset>
         <legend>{t('sizeLabel')}</legend>
         <div className="chips">
-          {sizeOptions.map((s) => (
+          {[...sizeOptions, ...customSizes].map((s) => (
             <button key={s} className={`chip ${sizes.includes(s) ? 'active' : ''}`} onClick={() => toggleMulti('size', s)}>{s}</button>
           ))}
         </div>
+        {customSizeOpen ? (
+          <form className="custom-size" onSubmit={addCustomSize}>
+            <input
+              type="text"
+              value={customSize}
+              onChange={(e) => setCustomSize(e.target.value)}
+              placeholder={t('customSizePlaceholder')}
+              aria-label={t('customSizePlaceholder')}
+              maxLength={20}
+              autoFocus
+            />
+            <button type="submit" className="chip" disabled={!customSize.trim()}>{t('addSize')}</button>
+            <button type="button" className="icon-btn" onClick={() => { setCustomSizeOpen(false); setCustomSize(''); }} aria-label={t('close')}>
+              <IconClose width={16} height={16} />
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="link-btn custom-size-toggle" onClick={() => setCustomSizeOpen(true)}>{t('addCustomSize')}</button>
+        )}
       </fieldset>
       <fieldset>
         <legend>{t('colorLabel')}</legend>

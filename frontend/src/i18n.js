@@ -157,6 +157,9 @@ const DICT = {
     allProductsTitle: 'كل المنتجات',
     filtersTitle: 'الفلاتر',
     sizeLabel: 'المقاس',
+    addCustomSize: '+ إضافة مقاس مخصص',
+    customSizePlaceholder: 'اكتبي المقاس',
+    addSize: 'إضافة',
     colorLabel: 'اللون',
     maxPriceLabel: 'السعر الأقصى',
     clearAllFilters: 'مسح كل الفلاتر ({n})',
@@ -290,7 +293,7 @@ const DICT = {
     },
     staticPages: {
       returns: ['الاستبدال والاسترجاع', 'يمكنك الاستبدال أو الاسترجاع خلال 14 يوماً من الاستلام بشرط أن تكون القطعة بحالتها الأصلية.'],
-      sizes: ['دليل المقاسات', 'مقاسات العبايات المتوفرة: 52 · 54 · 56 · 58 · 60 (الطول بالإنش). غير متأكدة من المقاس؟ راسلينا على الواتساب وسنساعدك فوراً.'],
+      sizes: ['دليل المقاسات', 'مقاسات العبايات المتوفرة: S · M · L · XL · XXL، أو بالطول: 52 · 54 · 56 · 58 · 60 (بالإنش). غير متأكدة من المقاس؟ راسلينا على الواتساب وسنساعدك فوراً.'],
       faq: ['الأسئلة الشائعة', 'للاستفسارات تواصلي معنا عبر الواتساب وسنرد عليك في أسرع وقت.'],
       privacy: ['سياسة الخصوصية', 'نحترم خصوصيتك ولا نشارك بياناتك مع أي طرف ثالث.'],
       terms: ['الشروط والأحكام', 'باستخدامك للمتجر فإنك توافقين على الشروط والأحكام.'],
@@ -455,6 +458,9 @@ const DICT = {
     allProductsTitle: 'All Products',
     filtersTitle: 'Filters',
     sizeLabel: 'Size',
+    addCustomSize: '+ Add custom size',
+    customSizePlaceholder: 'Enter size',
+    addSize: 'Add',
     colorLabel: 'Color',
     maxPriceLabel: 'Max Price',
     clearAllFilters: 'Clear all filters ({n})',
@@ -588,7 +594,7 @@ const DICT = {
     },
     staticPages: {
       returns: ['Returns & Exchanges', 'You may exchange or return items within 14 days of delivery, provided they remain in original unworn condition.'],
-      sizes: ['Size Guide', 'Available abaya sizes: 52 · 54 · 56 · 58 · 60 (length in inches). Unsure about your size? Message us on WhatsApp and we will gladly assist you.'],
+      sizes: ['Size Guide', 'Available abaya sizes: S · M · L · XL · XXL, or by length: 52 · 54 · 56 · 58 · 60 (inches). Unsure about your size? Message us on WhatsApp and we will gladly assist you.'],
       faq: ['Frequently Asked Questions', 'For any inquiries, message us on WhatsApp and our team will respond promptly.'],
       privacy: ['Privacy Policy', 'We respect your privacy and never share your personal details with third parties.'],
       terms: ['Terms & Conditions', 'By using our store, you agree to our terms and conditions.'],
@@ -732,7 +738,7 @@ export function localizeAnnouncement(text, lang, formatPriceFn) {
     return '10% OFF with code QUEEN10';
   }
   if (text.includes('52') && text.includes('60')) {
-    return 'Sizes 52 to 60 available — Message us on WhatsApp for sizing help';
+    return 'Sizes S to XXL and 52 to 60 available — Message us on WhatsApp for sizing help';
   }
   return text;
 }

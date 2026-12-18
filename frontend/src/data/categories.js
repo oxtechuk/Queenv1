@@ -11,7 +11,7 @@ export const COLORS = {
   plum: { name: 'برقوقي', hex: '#4A2338' },
 };
 
-export const SIZES = ['52', '54', '56', '58', '60'];
+export const SIZES = ['S', 'M', 'L', 'XL', 'XXL', '52', '54', '56', '58', '60'];
 
 export const CATEGORIES = [
   { slug: 'new', name: 'وصل حديثاً', color: 'green', desc: 'أحدث تصاميم كوين سهيلة، مصنوعة بحب وعناية بأدق التفاصيل.' },
@@ -69,5 +69,5 @@ export const MENU = [
 export const ANNOUNCEMENTS = [
   'شحن ثابت لجميع إمارات الدولة بـ 20 د.إ',
   'خصم 10% باستخدام كود QUEEN10',
-  'مقاسات متوفرة من 52 إلى 60 — راسلينا على الواتساب للمساعدة',
+  'مقاسات متوفرة من S إلى XXL ومن 52 إلى 60 — راسلينا على الواتساب للمساعدة',
 ];
