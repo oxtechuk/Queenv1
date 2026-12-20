@@ -5,8 +5,9 @@ namespace App\Services\Payments;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
-class TamaraGateway implements PaymentGateway
+class TamaraGateway implements ConfirmsPaymentOnReturn, PaymentGateway
 {
     public function createSession(Order $order): array
     {
@@ -78,27 +79,134 @@ class TamaraGateway implements PaymentGateway
         $data = $response->json() ?? [];
         $url = $data['checkout_url'] ?? null;
 
+        if (! $url) {
+            Log::warning('Tamara checkout was rejected.', ['order' => $order->number, 'status' => $response->status(), 'response' => $data]);
+        }
+
         return [
             'paymentUrl' => $url,
             'gatewayRef' => $data['order_id'] ?? null,
             'payload' => $data,
-            'error' => $url ? null : ($data['message'] ?? 'تعذر إنشاء جلسة الدفع عبر تمارا.'),
+            'error' => $url ? null : $this->errorMessage($data),
         ];
     }
 
+    /**
+     * A notification only counts once its `tamaraToken` (a JWT signed with the notification
+     * key) checks out. An approved order is then authorised with Tamara, which is what makes
+     * Tamara keep it and pay it out; until that succeeds the order is not marked paid.
+     */
     public function verifyWebhook(Request $request): array
     {
         $payload = $request->all();
-        $secret = config('services.tamara.notification_token');
-        $headerToken = $request->bearerToken() ?? $request->query('tamaraToken');
-        $verified = ! $secret || ($headerToken && hash_equals($secret, (string) $headerToken));
+        $token = $request->query('tamaraToken') ?: $request->bearerToken();
+        $verified = $this->hasValidToken((string) $token);
+        $event = $payload['event_type'] ?? '';
+        $orderId = $payload['order_id'] ?? null;
+
+        $paid = match (true) {
+            ! $verified || ! $orderId => false,
+            $event === 'order_approved' => $this->authorise((string) $orderId),
+            default => in_array($event, ['order_authorised', 'order_captured'], true),
+        };
 
         return [
             'verified' => $verified,
             'orderNumber' => $payload['order_reference_id'] ?? null,
-            'gatewayRef' => $payload['order_id'] ?? null,
-            'paid' => in_array($payload['event_type'] ?? '', ['order_approved', 'order_authorised', 'order_captured'], true),
+            'gatewayRef' => $orderId,
+            'paid' => $paid,
             'payload' => $payload,
         ];
+    }
+
+    public function fetchResult(Order $order): ?array
+    {
+        $token = config('services.tamara.api_token');
+        if (! $token) {
+            return null;
+        }
+
+        $response = Http::withToken($token)
+            ->get(rtrim(config('services.tamara.api_url'), '/').'/merchants/orders/reference-id/'.rawurlencode($order->number));
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $data = $response->json() ?? [];
+        $status = strtolower((string) ($data['status'] ?? ''));
+        $orderId = $data['order_id'] ?? null;
+
+        $paid = match (true) {
+            $status === 'approved' && $orderId !== null => $this->authorise((string) $orderId),
+            default => in_array($status, ['authorised', 'partially_captured', 'fully_captured'], true),
+        };
+
+        return [
+            'orderNumber' => $data['order_reference_id'] ?? null,
+            'gatewayRef' => $orderId,
+            'paid' => $paid,
+            'payload' => $data,
+        ];
+    }
+
+    /**
+     * Tell Tamara the store accepts an approved order. An order that is already authorised
+     * counts as success, so a repeated notification does no harm.
+     */
+    protected function authorise(string $orderId): bool
+    {
+        $token = config('services.tamara.api_token');
+        if (! $token) {
+            return false;
+        }
+
+        $response = Http::withToken($token)
+            ->post(rtrim(config('services.tamara.api_url'), '/').'/orders/'.rawurlencode($orderId).'/authorise');
+
+        $status = strtolower((string) ($response->json('status') ?? ''));
+        if ($response->successful() || in_array($status, ['authorised', 'fully_captured'], true)) {
+            return true;
+        }
+
+        Log::warning('Tamara authorise failed.', ['order_id' => $orderId, 'status' => $response->status(), 'response' => $response->json()]);
+
+        return false;
+    }
+
+    /**
+     * Checks a Tamara notification token: a JWT signed with HS256 using the notification key.
+     */
+    protected function hasValidToken(string $token): bool
+    {
+        $secret = (string) config('services.tamara.notification_token');
+        $parts = explode('.', $token);
+        if ($secret === '' || count($parts) !== 3) {
+            return false;
+        }
+
+        [$header, $body, $signature] = $parts;
+        $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', "{$header}.{$body}", $secret, true)), '+/', '-_'), '=');
+        if (! hash_equals($expected, $signature)) {
+            return false;
+        }
+
+        $claims = json_decode((string) base64_decode(strtr($body, '-_', '+/')), true);
+
+        return ! isset($claims['exp']) || (int) $claims['exp'] >= time();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function errorMessage(array $data): string
+    {
+        $details = collect($data['errors'] ?? [])
+            ->map(fn ($error): string => is_array($error) ? (string) ($error['error_code'] ?? $error['message'] ?? '') : (string) $error)
+            ->filter()
+            ->implode('، ');
+
+        $message = $data['message'] ?? 'تعذر إنشاء جلسة الدفع عبر تمارا.';
+
+        return $details !== '' ? "{$message} ({$details})" : $message;
     }
 }

@@ -396,6 +396,7 @@ return [
         'payment_methods' => [
             'card' => 'بطاقة',
             'apple' => 'Apple Pay',
+            'google' => 'Google Pay',
             'tabby' => 'تابي',
             'tamara' => 'تمارا',
             'cod' => 'الدفع عند الاستلام',

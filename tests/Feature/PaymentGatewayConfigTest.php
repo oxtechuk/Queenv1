@@ -76,6 +76,7 @@ class PaymentGatewayConfigTest extends TestCase
             'services.payments.test_mode' => true,
             'services.tabby.secret_key' => null,
             'services.tamara.api_token' => null,
+            'services.stripe.secret_key' => null,
             'services.frontend_url' => 'http://127.0.0.1:8000',
         ]);
 

@@ -58,9 +58,11 @@ class OrderController extends Controller
         ]);
     }
 
-    public function status(string $number): JsonResponse
+    public function status(string $number, PaymentService $payments): JsonResponse
     {
         $order = Order::query()->where('number', $number)->firstOrFail();
+        $payments->syncWithGateway($order);
+        $order->refresh();
 
         return response()->json([
             'id' => $order->number,

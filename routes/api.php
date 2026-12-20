@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\Webhooks\MoyasarController;
+use App\Http\Controllers\Api\Webhooks\StripeController;
 use App\Http\Controllers\Api\Webhooks\TabbyController;
 use App\Http\Controllers\Api\Webhooks\TamaraController;
 use Illuminate\Support\Facades\Route;
@@ -76,4 +77,5 @@ Route::prefix('webhooks')->group(function () {
     Route::post('/moyasar', MoyasarController::class);
     Route::post('/tabby', TabbyController::class);
     Route::post('/tamara', TamaraController::class);
+    Route::post('/stripe', StripeController::class);
 });

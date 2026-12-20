@@ -30,7 +30,7 @@ class OrderLabels
      */
     public static function paymentMethods(): array
     {
-        return static::translate('payment_methods', ['card', 'apple', 'tabby', 'tamara', 'cod']);
+        return static::translate('payment_methods', ['card', 'apple', 'google', 'tabby', 'tamara', 'cod']);
     }
 
     public static function status(?string $status): string

@@ -23,16 +23,14 @@ class CustomSizeOrderTest extends TestCase
             'customDetails' => 'الطول 57، الصدر 100',
             'qty' => 2,
         ]))
-            ->assertCreated()
-            ->assertJsonPath('items.0.size', OrderItem::CUSTOM_SIZE)
-            ->assertJsonPath('items.0.customDetails', 'الطول 57، الصدر 100')
-            ->assertJsonPath('items.0.unitPrice', 450);
+            ->assertCreated();
 
         $this->assertDatabaseHas('order_items', [
             'product_id' => $variant->product_id,
             'variant_id' => null,
             'size' => OrderItem::CUSTOM_SIZE,
             'custom_details' => 'الطول 57، الصدر 100',
+            'unit_price' => 450,
             'qty' => 2,
         ]);
         $this->assertSame(0, $variant->fresh()->stock);

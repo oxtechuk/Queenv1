@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Models\Order;
+use App\Models\Payment;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Card, Apple Pay and Google Pay payments through Stripe Checkout.
+ *
+ * The session sets no `payment_method_types`, so Checkout offers every method switched on
+ * under Settings → Payment methods in the Stripe dashboard; Apple Pay and Google Pay show
+ * there on devices and browsers that support them. Test mode needs only `sk_test_...` keys;
+ * switching to live is a matter of replacing them with `sk_live_...` keys.
+ */
+class StripeGateway implements ConfirmsPaymentOnReturn, PaymentGateway
+{
+    protected const API_URL = 'https://api.stripe.com/v1';
+
+    /**
+     * Seconds a webhook signature stays valid, as recommended by Stripe.
+     */
+    protected const SIGNATURE_TOLERANCE = 300;
+
+    public function createSession(Order $order): array
+    {
+        $secret = config('services.stripe.secret_key');
+        if (! $secret) {
+            return [
+                'paymentUrl' => null,
+                'gatewayRef' => null,
+                'payload' => ['unconfigured' => true],
+                'error' => 'بوابة الدفع بالبطاقة غير مفعّلة: يرجى إضافة STRIPE_SECRET_KEY في ملف .env.',
+            ];
+        }
+
+        $frontend = rtrim((string) config('services.frontend_url'), '/');
+        $returnUrl = "{$frontend}/checkout?order={$order->number}";
+
+        $response = Http::asForm()
+            ->withToken($secret)
+            ->post(self::API_URL.'/checkout/sessions', array_filter([
+                'mode' => 'payment',
+                'client_reference_id' => $order->number,
+                'customer_email' => $order->email ?: null,
+                'line_items' => [[
+                    'quantity' => 1,
+                    'price_data' => [
+                        'currency' => strtolower((string) config('services.currency_code', 'AED')),
+                        'unit_amount' => (int) round($order->total * 100),
+                        'product_data' => ['name' => "Queen Souhaila — Order {$order->number}"],
+                    ],
+                ]],
+                'metadata' => ['order_number' => $order->number],
+                'payment_intent_data' => ['metadata' => ['order_number' => $order->number]],
+                'success_url' => "{$returnUrl}&status=success",
+                'cancel_url' => "{$returnUrl}&status=cancel",
+            ], fn ($value): bool => $value !== null));
+
+        $data = $response->json() ?? [];
+
+        return [
+            'paymentUrl' => $data['url'] ?? null,
+            'gatewayRef' => $data['id'] ?? null,
+            'payload' => $data,
+            'error' => isset($data['url']) ? null : ($data['error']['message'] ?? 'تعذر إنشاء جلسة الدفع عبر Stripe.'),
+        ];
+    }
+
+    public function verifyWebhook(Request $request): array
+    {
+        $payload = $request->json()->all();
+        $verified = $this->hasValidSignature($request->getContent(), (string) $request->header('Stripe-Signature'));
+        $isCheckoutEvent = in_array($payload['type'] ?? null, [
+            'checkout.session.completed',
+            'checkout.session.async_payment_succeeded',
+            'checkout.session.async_payment_failed',
+        ], true);
+
+        return [
+            'verified' => $verified,
+            ...$this->sessionResult($isCheckoutEvent ? ($payload['data']['object'] ?? []) : []),
+            'payload' => $payload,
+        ];
+    }
+
+    public function fetchResult(Order $order): ?array
+    {
+        $sessionId = Payment::query()
+            ->where('order_id', $order->id)
+            ->where('gateway_ref', 'like', 'cs_%')
+            ->latest('id')
+            ->value('gateway_ref');
+
+        return $sessionId ? $this->fetchSession($sessionId) : null;
+    }
+
+    /**
+     * Ask Stripe for a Checkout Session's current state.
+     *
+     * @return array{orderNumber: ?string, gatewayRef: ?string, paid: bool, payload: array}|null
+     */
+    public function fetchSession(string $sessionId): ?array
+    {
+        $secret = config('services.stripe.secret_key');
+        if (! $secret) {
+            return null;
+        }
+
+        $response = Http::withToken($secret)->get(self::API_URL.'/checkout/sessions/'.rawurlencode($sessionId));
+        if (! $response->successful()) {
+            return null;
+        }
+
+        return [...$this->sessionResult($response->json() ?? []), 'payload' => $response->json() ?? []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $session
+     * @return array{orderNumber: ?string, gatewayRef: ?string, paid: bool}
+     */
+    protected function sessionResult(array $session): array
+    {
+        return [
+            'orderNumber' => $session['metadata']['order_number'] ?? $session['client_reference_id'] ?? null,
+            'gatewayRef' => $session['id'] ?? null,
+            'paid' => ($session['payment_status'] ?? null) === 'paid',
+        ];
+    }
+
+    /**
+     * Checks the `Stripe-Signature` header: an HMAC-SHA256 of "{timestamp}.{raw body}"
+     * signed with the endpoint's webhook secret.
+     */
+    protected function hasValidSignature(string $body, string $header): bool
+    {
+        $secret = config('services.stripe.webhook_secret');
+        if (! $secret || $header === '') {
+            return false;
+        }
+
+        $timestamp = null;
+        $signatures = [];
+        foreach (explode(',', $header) as $part) {
+            [$key, $value] = array_pad(explode('=', trim($part), 2), 2, '');
+            if ($key === 't') {
+                $timestamp = $value;
+            } elseif ($key === 'v1') {
+                $signatures[] = $value;
+            }
+        }
+
+        if (! ctype_digit((string) $timestamp) || abs(time() - (int) $timestamp) > self::SIGNATURE_TOLERANCE) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', "{$timestamp}.{$body}", $secret);
+
+        foreach ($signatures as $signature) {
+            if (hash_equals($expected, $signature)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -78,6 +78,20 @@ export function PaymentBadge({ method }) {
           </svg>
         </span>
       );
+    case 'google':
+      return (
+        <span className="pay-badge pay-google" aria-hidden="true">
+          <svg viewBox="0 0 56 26" width="48" height="22">
+            <rect width="56" height="26" rx="5" fill="#FFFFFF" stroke="#DADCE0" strokeWidth="1" />
+            <text x="15" y="17.5" textAnchor="middle" fontFamily="system-ui, sans-serif" fontSize="13" fontWeight="700">
+              <tspan fill="#4285F4">G</tspan>
+            </text>
+            <text x="35" y="17" textAnchor="middle" fontFamily="system-ui, sans-serif" fontSize="11.5" fontWeight="600" fill="#3C4043">
+              Pay
+            </text>
+          </svg>
+        </span>
+      );
     case 'cod':
       return (
         <span className="pay-badge pay-cod" aria-hidden="true">

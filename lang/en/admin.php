@@ -396,6 +396,7 @@ return [
         'payment_methods' => [
             'card' => 'Card',
             'apple' => 'Apple Pay',
+            'google' => 'Google Pay',
             'tabby' => 'Tabby',
             'tamara' => 'Tamara',
             'cod' => 'Cash on delivery',

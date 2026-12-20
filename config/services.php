@@ -45,6 +45,11 @@ return [
         'test_mode' => (bool) env('PAYMENT_TEST_MODE', false),
     ],
 
+    'stripe' => [
+        'secret_key' => env('STRIPE_SECRET_KEY'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'moyasar' => [
         'secret_key' => env('MOYASAR_SECRET_KEY'),
         'webhook_secret' => env('MOYASAR_WEBHOOK_SECRET'),
@@ -59,6 +64,7 @@ return [
         'api_token' => env('TAMARA_API_TOKEN'),
         'api_url' => env('TAMARA_API_URL', 'https://api-sandbox.tamara.co'),
         'notification_token' => env('TAMARA_NOTIFICATION_TOKEN'),
+        'public_key' => env('TAMARA_PUBLIC_KEY'),
     ],
 
     'slack' => [

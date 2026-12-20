@@ -16,7 +16,7 @@ class StoreSettings
     /**
      * @var list<string>
      */
-    public const PAYMENT_METHODS = ['card', 'apple', 'tabby', 'tamara', 'cod'];
+    public const PAYMENT_METHODS = ['card', 'apple', 'google', 'tabby', 'tamara', 'cod'];
 
     /**
      * @return array<string, mixed>

@@ -132,7 +132,7 @@ export default function Footer() {
             </span>
           </div>
           <div className="payments" role="group" aria-label={t('footerPaymentsAria')}>
-            {['visa', 'mastercard', 'apple', 'tabby', 'tamara'].map((p) => (
+            {['visa', 'mastercard', 'apple', 'google', 'tabby', 'tamara'].map((p) => (
               <PaymentBadge key={p} method={p} />
             ))}
           </div>
