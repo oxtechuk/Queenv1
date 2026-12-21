@@ -223,6 +223,104 @@ html[dir='rtl'] .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     --tw-ring-shadow: 0 0 #0000;
 }
 
+@media (min-width: 1024px) {
+    .fi-body-has-sidebar-collapsible-on-desktop:has(.fi-sidebar.fi-sidebar-open) .fi-topbar-start {
+        width: var(--sidebar-width, 15rem);
+        min-height: var(--topbar-height, 4rem);
+        margin-inline-start: -1rem;
+        padding-inline: 1rem;
+        background: linear-gradient(180deg, color-mix(in oklab, var(--qs-primary) 92%, white) 0%, var(--qs-primary) 100%);
+        border-inline-end: 1px solid color-mix(in oklab, var(--qs-accent) 25%, transparent);
+        border-bottom: 1px solid color-mix(in oklab, var(--qs-accent) 22%, transparent);
+        color: #f3ede3;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        transition: width 150ms ease, background-color 150ms ease;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop:has(.fi-sidebar.fi-sidebar-open) .fi-topbar-start .fi-logo {
+        margin-inline-start: 0 !important;
+        margin-inline-end: auto;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop:has(.fi-sidebar.fi-sidebar-open) .fi-topbar-start .fi-icon-btn {
+        color: color-mix(in oklab, var(--qs-accent) 75%, white);
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop:has(.fi-sidebar.fi-sidebar-open) .fi-topbar-start .fi-icon-btn:hover {
+        color: #fff;
+        background-color: rgb(255 255 255 / 0.12);
+    }
+
+    .fi-topbar-start .qs-brand {
+        color: color-mix(in oklab, var(--qs-accent) 65%, white);
+    }
+
+    .fi-topbar-start .qs-brand__name {
+        color: #f6f1e9;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop:not(:has(.fi-sidebar.fi-sidebar-open)) .fi-topbar-start {
+        padding: 0.25rem 0.65rem;
+        border-radius: 0.75rem;
+        background: var(--qs-primary);
+        color: #f3ede3;
+        gap: 0.45rem;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop:not(:has(.fi-sidebar.fi-sidebar-open)) .fi-topbar-start .fi-icon-btn {
+        color: color-mix(in oklab, var(--qs-accent) 75%, white);
+    }
+}
+
+.qs-sound-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--qs-hairline);
+    background: rgb(255 255 255 / 0.6);
+    color: var(--qs-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.qs-sound-toggle:hover {
+    background: #fff;
+    border-color: var(--qs-accent);
+}
+
+.qs-sound-toggle.is-muted {
+    opacity: 0.6;
+}
+
+.qs-order-alert-toast {
+    position: fixed;
+    bottom: 1.25rem;
+    inset-inline-end: 1.25rem;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+    border-radius: 12px;
+    background: var(--qs-primary);
+    color: #fff;
+    border: 1px solid color-mix(in oklab, var(--qs-accent) 55%, transparent);
+    box-shadow: var(--qs-shadow-lift);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.qs-order-alert-toast a {
+    color: color-mix(in oklab, var(--qs-accent) 55%, white);
+    text-decoration: underline;
+}
+
 :where(.dark) .fi-topbar {
     background-color: color-mix(in oklab, var(--qs-surface-dark) 82%, transparent);
     border-bottom-color: rgb(255 255 255 / 0.06);

@@ -4,8 +4,12 @@ namespace App\Observers;
 
 use App\Filament\Resources\Orders\OrderLabels;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\ProductVariant;
 use App\Models\User;
+use App\Services\OrderWorkflow;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -35,6 +39,25 @@ class OrderObserver
         }
 
         $order->statusChangeNote = null;
+    }
+
+    public function deleting(Order $order): void
+    {
+        if (! in_array($order->status, OrderWorkflow::RESTOCKING_STATUSES, true)) {
+            $order->items()
+                ->whereNotNull('variant_id')
+                ->get()
+                ->each(fn (OrderItem $item): int => ProductVariant::query()
+                    ->whereKey($item->variant_id)
+                    ->increment('stock', $item->qty));
+        }
+
+        if ($order->status !== 'cancelled' && ($usage = $order->couponUsage()->first())) {
+            Coupon::query()
+                ->whereKey($usage->coupon_id)
+                ->where('used_count', '>', 0)
+                ->decrement('used_count');
+        }
     }
 
     protected function notifyAdmins(Order $order): void

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
 import { PaymentBadge } from '../components/PaymentIcons';
+import StripeExpressButton from '../components/StripeExpressButton';
 import { createOrder, GCC_REGIONS, getCities, getOrderStatus, retryOrderPayment, UAE_REGIONS } from '../api';
 import { STORE, calculateShippingCost, formatPrice } from '../config';
 import { CUSTOM_SIZE } from '../data/categories';
@@ -9,8 +10,10 @@ import { CUSTOM_SIZE } from '../data/categories';
 const DEFAULT_SHIPPING = 35;
 
 export default function Checkout() {
-  const { cart, subtotal, clearCart, coupon, user, settings, currency, t, localize, localizeText } = useShop();
+  const { cart, subtotal, clearCart, coupon, user, settings, currency, lang, t, localize, localizeText } = useShop();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const formRef = useRef(null);
   const returnOrder = searchParams.get('order');
   const returnStatus = searchParams.get('status');
 
@@ -29,6 +32,7 @@ export default function Checkout() {
   const [retrying, setRetrying] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [walletAvailable, setWalletAvailable] = useState(null);
 
   useEffect(() => {
     getCities()
@@ -77,6 +81,38 @@ export default function Checkout() {
   const total = discounted + shipping;
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const isExpressMethod = (form.payment === 'apple' || form.payment === 'google') && Boolean(settings?.stripePublishableKey);
+
+  useEffect(() => {
+    setWalletAvailable(null);
+    setError('');
+  }, [form.payment]);
+
+  const validateCheckoutForm = () => {
+    const el = formRef.current;
+    if (!el) return true;
+    if (!el.reportValidity()) {
+      setError(t('fillDeliveryFirst'));
+      return false;
+    }
+    return true;
+  };
+
+  const createExpressOrder = () => createOrder({
+    customer: form,
+    items: cart,
+    couponCode: coupon?.code || undefined,
+    subtotal,
+    shipping,
+    total,
+    express: true,
+  });
+
+  const handleExpressComplete = (orderNumber, status = 'success') => {
+    clearCart();
+    navigate(`/checkout?order=${encodeURIComponent(orderNumber)}&status=${status}`);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -178,7 +214,7 @@ export default function Checkout() {
   return (
     <div className="page container">
       <h1 className="page-title">{t('checkoutTitle')}</h1>
-      <form className="checkout" onSubmit={submit}>
+      <form ref={formRef} className="checkout" onSubmit={submit}>
         <div className="checkout-form">
           <h3>{t('contactDeliveryInfo')}</h3>
           <div className="form-grid">
@@ -244,7 +280,28 @@ export default function Checkout() {
               <button type="button" className="link-btn" onClick={clearCart}>{t('clearAndRestart')}</button>
             </div>
           )}
-          <button className="btn btn-block" disabled={sending}>{sending ? t('sending') : t('confirmOrder')}</button>
+          {isExpressMethod && (
+            <StripeExpressButton
+              publishableKey={settings.stripePublishableKey}
+              amount={total}
+              currency={settings.currencyCode || 'AED'}
+              method={form.payment}
+              lang={lang}
+              validateForm={validateCheckoutForm}
+              onCreateOrder={createExpressOrder}
+              onComplete={handleExpressComplete}
+              onError={setError}
+              onAvailability={setWalletAvailable}
+            />
+          )}
+          {isExpressMethod && walletAvailable === false && (
+            <p className="muted small" style={{ margin: '6px 0' }}>
+              {form.payment === 'apple' ? t('appleWalletHint') : t('googleWalletHint')}
+            </p>
+          )}
+          {(!isExpressMethod || walletAvailable === false) && (
+            <button className="btn btn-block" disabled={sending}>{sending ? t('sending') : t('confirmOrder')}</button>
+          )}
         </aside>
       </form>
     </div>

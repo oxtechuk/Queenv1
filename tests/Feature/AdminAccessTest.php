@@ -82,11 +82,16 @@ class AdminAccessTest extends TestCase
             ->assertTableBulkActionVisible('changeStatus');
     }
 
-    public function test_orders_cannot_be_deleted_even_by_super_admins(): void
+    public function test_orders_cannot_be_created_and_require_delete_permission_to_delete(): void
     {
-        $this->actingAs(User::factory()->staff()->create());
+        $order = Order::factory()->create();
 
-        $this->assertFalse(OrderResource::canDelete(Order::factory()->create()));
+        $this->actingAs(User::factory()->staff('order_staff')->create());
+        $this->assertFalse(OrderResource::canDelete($order));
+        $this->assertFalse(OrderResource::canCreate());
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->assertTrue(OrderResource::canDelete($order));
         $this->assertFalse(OrderResource::canCreate());
     }
 

@@ -81,6 +81,44 @@ class StripeGateway implements ConfirmsPaymentOnReturn, PaymentGateway
         ];
     }
 
+    /**
+     * Create a PaymentIntent for in-page Express Checkout (Apple Pay / Google Pay).
+     *
+     * @return array{clientSecret: ?string, gatewayRef: ?string, payload: array<string, mixed>, error: ?string}
+     */
+    public function createPaymentIntent(Order $order): array
+    {
+        $secret = config('services.stripe.secret_key');
+        if (! $secret) {
+            return [
+                'clientSecret' => null,
+                'gatewayRef' => null,
+                'payload' => ['unconfigured' => true],
+                'error' => 'بوابة الدفع بالبطاقة غير مفعّلة: يرجى إضافة STRIPE_SECRET_KEY في ملف .env.',
+            ];
+        }
+
+        $response = Http::asForm()
+            ->withToken($secret)
+            ->post(self::API_URL.'/payment_intents', array_filter([
+                'amount' => (int) round($order->total * 100),
+                'currency' => strtolower((string) config('services.currency_code', 'AED')),
+                'automatic_payment_methods' => ['enabled' => 'true'],
+                'description' => "Queen Souhaila — Order {$order->number}",
+                'receipt_email' => $order->email ?: null,
+                'metadata' => ['order_number' => $order->number],
+            ], fn ($value): bool => $value !== null));
+
+        $data = $response->json() ?? [];
+
+        return [
+            'clientSecret' => $data['client_secret'] ?? null,
+            'gatewayRef' => $data['id'] ?? null,
+            'payload' => $data,
+            'error' => isset($data['client_secret']) ? null : ($data['error']['message'] ?? 'تعذر تهيئة الدفع السريع عبر Stripe.'),
+        ];
+    }
+
     public function verifyWebhook(Request $request): array
     {
         $payload = $request->json()->all();
@@ -113,13 +151,51 @@ class StripeGateway implements ConfirmsPaymentOnReturn, PaymentGateway
 
     public function fetchResult(Order $order): ?array
     {
-        $sessionId = Payment::query()
+        $gatewayRef = Payment::query()
             ->where('order_id', $order->id)
-            ->where('gateway_ref', 'like', 'cs_%')
+            ->where(function ($q): void {
+                $q->where('gateway_ref', 'like', 'cs_%')
+                    ->orWhere('gateway_ref', 'like', 'pi_%');
+            })
             ->latest('id')
             ->value('gateway_ref');
 
-        return $sessionId ? $this->fetchSession($sessionId) : null;
+        if (! $gatewayRef) {
+            return null;
+        }
+
+        if (str_starts_with($gatewayRef, 'pi_')) {
+            return $this->fetchPaymentIntent($gatewayRef);
+        }
+
+        return $this->fetchSession($gatewayRef);
+    }
+
+    /**
+     * Ask Stripe for a PaymentIntent's current state.
+     *
+     * @return array{orderNumber: ?string, gatewayRef: ?string, paid: bool, payload: array}|null
+     */
+    public function fetchPaymentIntent(string $paymentIntentId): ?array
+    {
+        $secret = config('services.stripe.secret_key');
+        if (! $secret) {
+            return null;
+        }
+
+        $response = Http::withToken($secret)->get(self::API_URL.'/payment_intents/'.rawurlencode($paymentIntentId));
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $pi = $response->json() ?? [];
+
+        return [
+            'orderNumber' => $pi['metadata']['order_number'] ?? null,
+            'gatewayRef' => $pi['id'] ?? null,
+            'paid' => ($pi['status'] ?? null) === 'succeeded',
+            'payload' => $pi,
+        ];
     }
 
     /**

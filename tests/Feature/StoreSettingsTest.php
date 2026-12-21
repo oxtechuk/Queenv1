@@ -3,16 +3,20 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\ManageStore;
+use App\Mail\NewOrderAdminMail;
 use App\Models\Color;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Size;
 use App\Models\User;
+use App\Services\MailSettings;
 use App\Services\StoreSettings;
 use Database\Seeders\DemoSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -143,12 +147,86 @@ class StoreSettingsTest extends TestCase
 
         $this->get('/lunchlab')
             ->assertOk()
-            ->assertSee($stored['logoAdminSidebar']);
+            ->assertSee(pathinfo($stored['logoAdminSidebar'], PATHINFO_FILENAME));
 
         auth()->logout();
 
         $this->get('/lunchlab/login')
             ->assertOk()
-            ->assertSee($stored['logoAdminLogin']);
+            ->assertSee(pathinfo($stored['logoAdminLogin'], PATHINFO_FILENAME));
+    }
+
+    public function test_mail_settings_save_separately_and_never_leak_to_public_api(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+
+        Livewire::test(ManageStore::class)
+            ->fillForm([
+                'mail' => [
+                    'orderEmailEnabled' => true,
+                    'orderNotifyEmail' => 'orders@queensouhaila.ae',
+                    'mailHost' => 'smtp.hostinger.com',
+                    'mailPort' => 465,
+                    'mailEncryption' => 'ssl',
+                    'mailUsername' => 'noreply@queensouhaila.ae',
+                    'mailPassword' => 'super-secret-pass',
+                    'mailFromAddress' => 'noreply@queensouhaila.ae',
+                    'mailFromName' => 'Queen Souhaila',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $mail = MailSettings::get();
+        $this->assertTrue($mail['orderEmailEnabled']);
+        $this->assertSame('orders@queensouhaila.ae', $mail['orderNotifyEmail']);
+        $this->assertSame('smtp.hostinger.com', $mail['mailHost']);
+        $this->assertSame('super-secret-pass', $mail['mailPassword']);
+
+        $apiJson = $this->getJson('/api/settings')->assertOk()->getContent();
+        $this->assertStringNotContainsString('super-secret-pass', $apiJson);
+        $this->assertStringNotContainsString('mailPassword', $apiJson);
+    }
+
+    public function test_new_order_sends_admin_email_alert_when_enabled(): void
+    {
+        Mail::fake();
+
+        MailSettings::save([
+            'orderEmailEnabled' => true,
+            'orderNotifyEmail' => 'owner@queensouhaila.ae',
+            'mailHost' => '',
+        ]);
+
+        $product = Product::query()->create(['code' => 'E1', 'slug' => 'e1', 'name_ar' => 'عباية بريد', 'price' => 500]);
+        $product->variants()->create([
+            'color_id' => Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414'])->id,
+            'size_id' => Size::query()->create(['label' => '54'])->id,
+            'sku' => 'E1-B-54',
+            'stock' => 5,
+        ]);
+
+        $this->postJson('/api/orders', [
+            'customer' => ['name' => 'هند', 'phone' => '0501234567', 'city' => 'دبي', 'address' => 'دبي مول', 'payment' => 'cod'],
+            'items' => [['id' => $product->id, 'color' => 'black', 'size' => '54', 'qty' => 1]],
+        ])->assertCreated();
+
+        Mail::assertSent(NewOrderAdminMail::class, fn (NewOrderAdminMail $mail): bool => $mail->hasTo('owner@queensouhaila.ae')
+            && $mail->order->customer_name === 'هند');
+    }
+
+    public function test_orders_ping_requires_permission_and_returns_latest_order(): void
+    {
+        $order = Order::factory()->create();
+
+        $this->actingAs(User::factory()->staff('catalog_manager')->create())
+            ->getJson('/lunchlab/orders-ping')
+            ->assertForbidden();
+
+        $this->actingAs(User::factory()->staff('order_staff')->create())
+            ->getJson('/lunchlab/orders-ping')
+            ->assertOk()
+            ->assertJsonPath('latestOrderId', $order->id)
+            ->assertJsonPath('latestOrderNumber', $order->number);
     }
 }

@@ -170,6 +170,53 @@ class StripePaymentTest extends TestCase
             ->assertJsonPath('paymentStatus', 'pending');
     }
 
+    public function test_express_order_creates_payment_intent_and_confirms_on_status_sync(): void
+    {
+        config(['services.stripe.publishable_key' => 'pk_test_123']);
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('stripePublishableKey', 'pk_test_123');
+
+        Http::fake([
+            'api.stripe.com/v1/payment_intents' => Http::response([
+                'id' => 'pi_test_1',
+                'client_secret' => 'pi_test_1_secret_abc',
+                'status' => 'requires_payment_method',
+            ]),
+        ]);
+
+        $color = Color::query()->create(['key' => 'black', 'name_ar' => 'أسود', 'hex' => '#141414']);
+        $size = Size::query()->create(['label' => '54']);
+        $product = Product::query()->create(['code' => 'T-EXP', 'slug' => 't-exp', 'name_ar' => 'عباية', 'price' => 465]);
+        $product->variants()->create(['color_id' => $color->id, 'size_id' => $size->id, 'sku' => 'T-EXP-B-54', 'stock' => 5]);
+
+        $res = $this->postJson('/api/orders', [
+            'customer' => ['name' => 'مريم', 'phone' => '0501234567', 'city' => 'دبي', 'address' => 'جميرا', 'payment' => 'apple'],
+            'items' => [['id' => $product->id, 'color' => 'black', 'size' => '54', 'qty' => 1]],
+            'express' => true,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('clientSecret', 'pi_test_1_secret_abc')
+            ->assertJsonPath('paymentUrl', null);
+
+        $number = $res->json('id');
+        $this->assertDatabaseHas('payments', ['gateway' => 'apple', 'gateway_ref' => 'pi_test_1', 'status' => 'initiated']);
+
+        Http::fake([
+            'api.stripe.com/v1/payment_intents/pi_test_1' => Http::response([
+                'id' => 'pi_test_1',
+                'status' => 'succeeded',
+                'metadata' => ['order_number' => $number],
+            ]),
+        ]);
+
+        $this->getJson("/api/orders/{$number}/status")
+            ->assertOk()
+            ->assertJsonPath('paymentStatus', 'paid')
+            ->assertJsonPath('status', 'confirmed');
+    }
+
     /**
      * @return array<string, mixed>
      */

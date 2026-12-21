@@ -30,6 +30,8 @@ class SettingsController extends Controller
         $settings['logoFooter'] = Banner::resolveUrl($settings['logoFooter'] ?? null);
         $settings['logoAdminSidebar'] = Banner::resolveUrl($settings['logoAdminSidebar'] ?? null);
         $settings['logoAdminLogin'] = Banner::resolveUrl($settings['logoAdminLogin'] ?? null);
+        $settings['currencyCode'] = strtoupper((string) config('services.currency_code', 'AED'));
+        $settings['stripePublishableKey'] = config('services.stripe.publishable_key') ?: null;
 
         return $settings;
     }

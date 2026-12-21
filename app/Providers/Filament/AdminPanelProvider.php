@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->spa()
             ->spaUrlExceptions(fn (): array => [url('/lunchlab/locale/*'), url('/lunchlab/orders/*/invoice')])
             ->databaseNotifications()
-            ->databaseNotificationsPolling('60s')
+            ->databaseNotificationsPolling('15s')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('15rem')
             ->collapsibleNavigationGroups()
@@ -76,6 +76,16 @@ class AdminPanelProvider extends PanelProvider
                     Vite::fonts(['alexandria', 'manrope', 'cormorant-garamond'])->toHtml()
                     .'<style id="qs-palette">'.AdminAppearance::cssVariables().'</style>'
                 ),
+            )
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): HtmlString => auth()->check() && auth()->user()->can('orders.view')
+                    ? new HtmlString('<button type="button" class="qs-sound-toggle" data-qs-sound-toggle title="تنبيه صوتي عند وصول طلب جديد">🔔 رنة الطلبات</button>')
+                    : new HtmlString('')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): View => view('filament.admin.order-sound'),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

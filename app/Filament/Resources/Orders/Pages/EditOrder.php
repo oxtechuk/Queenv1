@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Pages;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Models\ShippingCity;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -42,6 +43,7 @@ class EditOrder extends EditRecord
     {
         return [
             ViewAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

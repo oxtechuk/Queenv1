@@ -217,4 +217,41 @@ class OrderAdminTest extends TestCase
         $this->assertSame('966501234567', ViewOrder::internationalPhone('+966 50 123 4567'));
         $this->assertSame('966501234567', ViewOrder::internationalPhone('00966501234567'));
     }
+
+    public function test_admin_can_delete_orders_from_table_and_restock_items(): void
+    {
+        $this->actingAs($this->admin);
+        [$order, $variant, $coupon] = $this->orderWithStockAndCoupon();
+
+        Livewire::test(ListOrders::class)
+            ->assertTableActionVisible('delete', $order)
+            ->callTableAction('delete', $order);
+
+        $this->assertDatabaseMissing('orders', ['id' => $order->id]);
+        $this->assertDatabaseMissing('order_items', ['order_id' => $order->id]);
+        $this->assertDatabaseMissing('coupon_usages', ['order_id' => $order->id]);
+        $this->assertSame(7, $variant->fresh()->stock);
+        $this->assertSame(0, $coupon->fresh()->used_count);
+    }
+
+    public function test_admin_can_bulk_delete_orders_and_view_order_delete(): void
+    {
+        $this->actingAs($this->admin);
+        $orderA = Order::factory()->create();
+        $orderB = Order::factory()->create();
+
+        Livewire::test(ListOrders::class)
+            ->assertTableBulkActionVisible('delete')
+            ->callTableBulkAction('delete', [$orderA, $orderB]);
+
+        $this->assertDatabaseMissing('orders', ['id' => $orderA->id]);
+        $this->assertDatabaseMissing('orders', ['id' => $orderB->id]);
+
+        $orderC = Order::factory()->create();
+        Livewire::test(ViewOrder::class, ['record' => $orderC->getRouteKey()])
+            ->assertActionVisible('delete')
+            ->callAction('delete');
+
+        $this->assertDatabaseMissing('orders', ['id' => $orderC->id]);
+    }
 }

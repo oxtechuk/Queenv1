@@ -8,6 +8,9 @@ use App\Models\Order;
 use App\Models\ShippingCity;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -114,6 +117,12 @@ class OrdersTable
                         ->icon(Heroicon::OutlinedPrinter)
                         ->url(fn (Order $record): string => route('admin.orders.invoice', $record))
                         ->openUrlInNewTab(),
+                    DeleteAction::make(),
+                ]),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->poll('60s');

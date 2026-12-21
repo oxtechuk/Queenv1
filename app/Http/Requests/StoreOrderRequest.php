@@ -27,6 +27,7 @@ class StoreOrderRequest extends FormRequest
             'customer.payment' => ['required', Rule::in(StoreSettings::enabledPaymentMethods())],
             'customer.notes' => ['nullable', 'string', 'max:1000'],
             'couponCode' => ['nullable', 'string', 'max:50'],
+            'express' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'exists:products,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:50'],

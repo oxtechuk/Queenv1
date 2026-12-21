@@ -26,7 +26,7 @@ const SIZE_CHART = [
 const inchRange = (min, max) => Array.from({ length: max - min + 1 }, (_, idx) => String(min + idx));
 const CUSTOM_LENGTH_OPTIONS = inchRange(48, 64);
 const CUSTOM_WIDTH_OPTIONS = inchRange(20, 32);
-const CUSTOM_SLEEVE_OPTIONS = inchRange(23, 32);
+const CUSTOM_SLEEVE_OPTIONS = inchRange(25, 30);
 
 export default function Product() {
   const { slug } = useParams();
@@ -40,6 +40,7 @@ export default function Product() {
 
   const [color, setColor] = useState(null);
   const [size, setSize] = useState(null);
+  const [customBaseSize, setCustomBaseSize] = useState('');
   const [customLength, setCustomLength] = useState('');
   const [customWidth, setCustomWidth] = useState('');
   const [customSleeve, setCustomSleeve] = useState('');
@@ -112,6 +113,7 @@ export default function Product() {
       });
       setSize(product.sizes.length === 1 ? product.sizes[0] : (inStockSize || null));
       setQty(1);
+      setCustomBaseSize('');
       setCustomLength('');
       setCustomWidth('');
       setCustomSleeve('');
@@ -152,15 +154,28 @@ export default function Product() {
     return match ? `${val} (${match.size})` : val;
   };
 
+  const handleBaseSizeChange = (val) => {
+    setCustomBaseSize(val);
+    setError('');
+    const preset = SIZE_CHART.find((row) => row.size === val);
+    if (preset) {
+      setCustomLength(String(preset.length));
+      setCustomWidth(String(preset.width));
+      setCustomSleeve(String(preset.sleeve));
+    }
+  };
+
   const buildCustomDetails = () => {
     const unit = t('customInchUnit');
     const parts = lang === 'en'
       ? [
+          ...(customBaseSize ? [`Size: ${customBaseSize}`] : []),
           `Length: ${customLength} ${unit}`,
           `Width: ${customWidth} ${unit}`,
           `Sleeve: ${customSleeve} ${unit}`,
         ]
       : [
+          ...(customBaseSize ? [`المقاس: ${customBaseSize}`] : []),
           `الطول: ${customLength} ${unit}`,
           `العرض: ${customWidth} ${unit}`,
           `طول الكم: ${customSleeve} ${unit}`,
@@ -188,6 +203,7 @@ export default function Product() {
     const details = isCustomSize ? buildCustomDetails() : '';
     addToCart(product, { color: col, size, qty, customDetails: details });
     if (isCustomSize) {
+      setCustomBaseSize('');
       setCustomLength('');
       setCustomWidth('');
       setCustomSleeve('');
@@ -329,6 +345,20 @@ export default function Product() {
                     <div className="custom-details custom-measure-box">
                       <span className="custom-measure-title">{t('customDetailsLabel')}</span>
                       <div className="custom-selects">
+                        <label className="custom-select-field">
+                          <span>{t('customBaseSizeLabel')}</span>
+                          <select
+                            value={customBaseSize}
+                            onChange={(e) => handleBaseSizeChange(e.target.value)}
+                            aria-label={t('customBaseSizeLabel')}
+                          >
+                            <option value="">{t('customChoosePlaceholder')}</option>
+                            {SIZE_CHART.map((row) => (
+                              <option key={row.size} value={row.size}>{row.size}</option>
+                            ))}
+                          </select>
+                        </label>
+
                         <label className="custom-select-field">
                           <span>{t('customLengthLabel')}</span>
                           <select

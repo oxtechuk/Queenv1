@@ -79,11 +79,11 @@ class OrderResource extends Resource
     }
 
     /**
-     * Orders come from the storefront checkout and are never created or deleted in the panel.
+     * Orders come from the storefront checkout and are never created in the panel.
      */
     protected static function allows(string $ability, ?Model $record = null): bool
     {
-        return ! in_array($ability, ['create', 'delete'], true);
+        return $ability !== 'create';
     }
 
     /**

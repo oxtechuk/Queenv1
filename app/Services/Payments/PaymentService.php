@@ -22,11 +22,31 @@ class PaymentService
         };
     }
 
-    public function initiate(Order $order): array
+    public function initiate(Order $order, bool $express = false): array
     {
         $gateway = $this->gatewayFor($order->payment_method);
         if (! $gateway) {
-            return ['paymentUrl' => null, 'gatewayRef' => null];
+            return ['paymentUrl' => null, 'clientSecret' => null, 'gatewayRef' => null];
+        }
+
+        if ($express && $gateway instanceof StripeGateway) {
+            $intent = $gateway->createPaymentIntent($order);
+
+            Payment::create([
+                'order_id' => $order->id,
+                'gateway' => $order->payment_method,
+                'gateway_ref' => $intent['gatewayRef'],
+                'amount' => $order->total,
+                'status' => $intent['clientSecret'] ? 'initiated' : 'pending_config',
+                'payload' => $intent['payload'],
+            ]);
+
+            return [
+                'paymentUrl' => null,
+                'clientSecret' => $intent['clientSecret'],
+                'gatewayRef' => $intent['gatewayRef'],
+                'error' => $intent['error'] ?? null,
+            ];
         }
 
         $session = $gateway->createSession($order);
@@ -55,6 +75,7 @@ class PaymentService
 
         return [
             'paymentUrl' => $session['paymentUrl'],
+            'clientSecret' => null,
             'gatewayRef' => $session['gatewayRef'],
             'error' => $session['error'] ?? null,
         ];

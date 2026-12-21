@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Services\OrderWorkflow;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -65,6 +66,7 @@ class ViewOrder extends ViewRecord
             EditAction::make()
                 ->icon(Heroicon::OutlinedPencilSquare)
                 ->color('gray'),
+            DeleteAction::make(),
         ];
     }
 
