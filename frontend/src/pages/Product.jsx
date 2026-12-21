@@ -14,6 +14,20 @@ import { CUSTOM_SIZE } from '../data/categories';
 
 const VIEWS = ['front', 'detail', 'back'];
 
+const SIZE_CHART = [
+  { size: 'XS', length: 50, width: 22, sleeve: 25 },
+  { size: 'S', length: 52, width: 23, sleeve: 26 },
+  { size: 'M', length: 54, width: 24, sleeve: 27 },
+  { size: 'L', length: 56, width: 25, sleeve: 28 },
+  { size: 'XL', length: 58, width: 26, sleeve: 29 },
+  { size: 'XXL', length: 60, width: 28, sleeve: 30 },
+];
+
+const inchRange = (min, max) => Array.from({ length: max - min + 1 }, (_, idx) => String(min + idx));
+const CUSTOM_LENGTH_OPTIONS = inchRange(48, 64);
+const CUSTOM_WIDTH_OPTIONS = inchRange(20, 32);
+const CUSTOM_SLEEVE_OPTIONS = inchRange(23, 32);
+
 export default function Product() {
   const { slug } = useParams();
   const { data: product, loading } = useAsync(() => getProduct(slug), [slug]);
@@ -22,11 +36,14 @@ export default function Product() {
     const list = await getProductReviews(slug).catch(() => []);
     return list?.length ? list : getReviews();
   }, [slug]);
-  const { addToCart, toggleWishlist, inWishlist, categories, settings, t, localize } = useShop();
+  const { addToCart, toggleWishlist, inWishlist, categories, settings, lang, t, localize } = useShop();
 
   const [color, setColor] = useState(null);
   const [size, setSize] = useState(null);
-  const [customDetails, setCustomDetails] = useState('');
+  const [customLength, setCustomLength] = useState('');
+  const [customWidth, setCustomWidth] = useState('');
+  const [customSleeve, setCustomSleeve] = useState('');
+  const [customNotes, setCustomNotes] = useState('');
   const [qty, setQty] = useState(1);
   const [view, setView] = useState('front');
   const [imgIdx, setImgIdx] = useState(0);
@@ -34,6 +51,7 @@ export default function Product() {
   const [error, setError] = useState('');
   const [showStickyBuy, setShowStickyBuy] = useState(false);
   const buyRowRef = useRef(null);
+  const sizeBoxRef = useRef(null);
 
   useEffect(() => {
     if (!product) return undefined;
@@ -94,7 +112,10 @@ export default function Product() {
       });
       setSize(product.sizes.length === 1 ? product.sizes[0] : (inStockSize || null));
       setQty(1);
-      setCustomDetails('');
+      setCustomLength('');
+      setCustomWidth('');
+      setCustomSleeve('');
+      setCustomNotes('');
       setView('front');
       setImgIdx(0);
       setError('');
@@ -114,7 +135,7 @@ export default function Product() {
   const activeStock = isCustomSize ? null : (activeVariant ? activeVariant.stock : product.stock);
   const letterSizes = product.sizes.filter((s) => !/^\d+$/.test(s));
   const lengthSizes = product.sizes.filter((s) => /^\d+$/.test(s));
-  const offersCustomSize = product.kind !== 'hijab' && product.sizes.length > 1;
+  const offersCustomSize = product.kind !== 'hijab' && product.sizes.length > 0;
   const sizeName = isCustomSize ? t('customSize') : size;
   const off = discountPercent(activePrice, product.compareAt);
   const whatsapp = settings?.whatsapp || STORE.whatsapp;
@@ -126,13 +147,52 @@ export default function Product() {
     return !v || v.stock > 0;
   };
 
+  const chartTag = (field, val) => {
+    const match = SIZE_CHART.find((row) => String(row[field]) === val);
+    return match ? `${val} (${match.size})` : val;
+  };
+
+  const buildCustomDetails = () => {
+    const unit = t('customInchUnit');
+    const parts = lang === 'en'
+      ? [
+          `Length: ${customLength} ${unit}`,
+          `Width: ${customWidth} ${unit}`,
+          `Sleeve: ${customSleeve} ${unit}`,
+        ]
+      : [
+          `الطول: ${customLength} ${unit}`,
+          `العرض: ${customWidth} ${unit}`,
+          `طول الكم: ${customSleeve} ${unit}`,
+        ];
+    const note = customNotes.trim();
+    if (note) {
+      parts.push(lang === 'en' ? `Notes: ${note}` : `ملاحظات: ${note}`);
+    }
+    return parts.join(' · ');
+  };
+
   const add = () => {
-    if (!size) return setError(t('selectSizeError'));
-    if (isCustomSize && !customDetails.trim()) return setError(t('customDetailsError'));
+    if (!size) {
+      setError(t('selectSizeError'));
+      sizeBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (isCustomSize && (!customLength || !customWidth || !customSleeve)) {
+      setError(t('customDetailsError'));
+      sizeBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!isSizeAvailable(size)) return setError(t('sizeUnavailableError'));
     setError('');
-    addToCart(product, { color: col, size, qty, customDetails });
-    if (isCustomSize) setCustomDetails('');
+    const details = isCustomSize ? buildCustomDetails() : '';
+    addToCart(product, { color: col, size, qty, customDetails: details });
+    if (isCustomSize) {
+      setCustomLength('');
+      setCustomWidth('');
+      setCustomSleeve('');
+      setCustomNotes('');
+    }
   };
 
   const sizeChip = (s) => {
@@ -243,7 +303,7 @@ export default function Product() {
               </div>
             </div>
 
-            <div className="option">
+            <div className="option" ref={sizeBoxRef}>
               <div className="row-between">
                 <p>{t('sizeLabel')}: <b>{sizeName || '—'}</b></p>
                 <a className="link-btn" href={waUrl(whatsapp)} target="_blank" rel="noopener noreferrer">{t('notSureHeight')}</a>
@@ -261,20 +321,98 @@ export default function Product() {
                     type="button"
                     className={`chip chip-custom ${isCustomSize ? 'active' : ''}`}
                     onClick={() => { setSize(CUSTOM_SIZE); setError(''); }}
+                    aria-expanded={isCustomSize}
                   >
                     ✂ {t('customSize')}
                   </button>
                   {isCustomSize && (
-                    <label className="custom-details">
-                      <span>{t('customDetailsLabel')}</span>
-                      <textarea
-                        rows={4}
-                        maxLength={1000}
-                        value={customDetails}
-                        onChange={(e) => { setCustomDetails(e.target.value); setError(''); }}
-                        placeholder={t('customDetailsPlaceholder')}
-                      />
-                    </label>
+                    <div className="custom-details custom-measure-box">
+                      <span className="custom-measure-title">{t('customDetailsLabel')}</span>
+                      <div className="custom-selects">
+                        <label className="custom-select-field">
+                          <span>{t('customLengthLabel')}</span>
+                          <select
+                            value={customLength}
+                            onChange={(e) => { setCustomLength(e.target.value); setError(''); }}
+                            aria-label={t('customLengthLabel')}
+                          >
+                            <option value="">{t('customChoosePlaceholder')}</option>
+                            {CUSTOM_LENGTH_OPTIONS.map((v) => (
+                              <option key={v} value={v}>{chartTag('length', v)}</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="custom-select-field">
+                          <span>{t('customWidthLabel')}</span>
+                          <select
+                            value={customWidth}
+                            onChange={(e) => { setCustomWidth(e.target.value); setError(''); }}
+                            aria-label={t('customWidthLabel')}
+                          >
+                            <option value="">{t('customChoosePlaceholder')}</option>
+                            {CUSTOM_WIDTH_OPTIONS.map((v) => (
+                              <option key={v} value={v}>{chartTag('width', v)}</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="custom-select-field">
+                          <span>{t('customSleeveLabel')}</span>
+                          <select
+                            value={customSleeve}
+                            onChange={(e) => { setCustomSleeve(e.target.value); setError(''); }}
+                            aria-label={t('customSleeveLabel')}
+                          >
+                            <option value="">{t('customChoosePlaceholder')}</option>
+                            {CUSTOM_SLEEVE_OPTIONS.map((v) => (
+                              <option key={v} value={v}>{chartTag('sleeve', v)}</option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <label className="custom-select-field custom-notes-field">
+                        <span>{t('customNotesLabel')}</span>
+                        <input
+                          type="text"
+                          maxLength={400}
+                          value={customNotes}
+                          onChange={(e) => setCustomNotes(e.target.value)}
+                          placeholder={t('customNotesPlaceholder')}
+                        />
+                      </label>
+
+                      <details className="size-guide-details">
+                        <summary>{t('customChartToggle')}</summary>
+                        <div className="size-guide-body">
+                          <table className="size-guide-table">
+                            <thead>
+                              <tr>
+                                {t('customChartCols').map((colName) => (
+                                  <th key={colName}>{colName}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {SIZE_CHART.map((row) => (
+                                <tr key={row.size}>
+                                  <td><b>{row.size}</b></td>
+                                  <td>{row.length}</td>
+                                  <td>{row.width}</td>
+                                  <td>{row.sleeve}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <ul className="size-guide-notes">
+                            {t('customChartNotes').map((note) => (
+                              <li key={note}>{note}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
+                    </div>
                   )}
                 </div>
               )}

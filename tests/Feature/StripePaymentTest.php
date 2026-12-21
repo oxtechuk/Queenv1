@@ -89,6 +89,50 @@ class StripePaymentTest extends TestCase
         $this->assertSame('confirmed', $order->fresh()->status);
     }
 
+    public function test_stripe_retries_with_allowed_card_payment_method_when_dynamic_methods_unavailable(): void
+    {
+        Http::fakeSequence('api.stripe.com/v1/checkout/sessions')
+            ->push([
+                'error' => [
+                    'message' => 'No valid payment method types for this Checkout Session.',
+                    'type' => 'invalid_request_error',
+                ],
+            ], 400)
+            ->push([
+                'id' => 'cs_live_fallback_1',
+                'url' => 'https://checkout.stripe.com/g/pay/cs_live_fallback_1',
+            ], 200);
+
+        $order = Order::factory()->create(['total' => 500]);
+        $session = app(StripeGateway::class)->createSession($order);
+
+        $this->assertSame('https://checkout.stripe.com/g/pay/cs_live_fallback_1', $session['paymentUrl']);
+        $this->assertSame('cs_live_fallback_1', $session['gatewayRef']);
+
+        Http::assertSentCount(2);
+        $recorded = Http::recorded();
+        $this->assertArrayNotHasKey('allowed_payment_method_types', $recorded[0][0]->data());
+        $this->assertSame(['card'], $recorded[1][0]->data()['allowed_payment_method_types']);
+    }
+
+    public function test_signed_payment_intent_succeeded_webhook_marks_the_order_paid(): void
+    {
+        $order = Order::factory()->create();
+
+        $this->postStripeWebhook([
+            'type' => 'payment_intent.succeeded',
+            'data' => ['object' => [
+                'id' => 'pi_live_1',
+                'status' => 'succeeded',
+                'metadata' => ['order_number' => $order->number],
+            ]],
+        ], 'whsec_test')
+            ->assertOk();
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('confirmed', $order->fresh()->status);
+    }
+
     public function test_webhook_with_a_wrong_signature_is_rejected(): void
     {
         $order = Order::factory()->create();

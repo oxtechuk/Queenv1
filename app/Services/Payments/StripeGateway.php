@@ -39,27 +39,39 @@ class StripeGateway implements ConfirmsPaymentOnReturn, PaymentGateway
         $frontend = rtrim((string) config('services.frontend_url'), '/');
         $returnUrl = "{$frontend}/checkout?order={$order->number}";
 
+        $payload = array_filter([
+            'mode' => 'payment',
+            'client_reference_id' => $order->number,
+            'customer_email' => $order->email ?: null,
+            'line_items' => [[
+                'quantity' => 1,
+                'price_data' => [
+                    'currency' => strtolower((string) config('services.currency_code', 'AED')),
+                    'unit_amount' => (int) round($order->total * 100),
+                    'product_data' => ['name' => "Queen Souhaila — Order {$order->number}"],
+                ],
+            ]],
+            'metadata' => ['order_number' => $order->number],
+            'payment_intent_data' => ['metadata' => ['order_number' => $order->number]],
+            'success_url' => "{$returnUrl}&status=success",
+            'cancel_url' => "{$returnUrl}&status=cancel",
+        ], fn ($value): bool => $value !== null);
+
         $response = Http::asForm()
             ->withToken($secret)
-            ->post(self::API_URL.'/checkout/sessions', array_filter([
-                'mode' => 'payment',
-                'client_reference_id' => $order->number,
-                'customer_email' => $order->email ?: null,
-                'line_items' => [[
-                    'quantity' => 1,
-                    'price_data' => [
-                        'currency' => strtolower((string) config('services.currency_code', 'AED')),
-                        'unit_amount' => (int) round($order->total * 100),
-                        'product_data' => ['name' => "Queen Souhaila — Order {$order->number}"],
-                    ],
-                ]],
-                'metadata' => ['order_number' => $order->number],
-                'payment_intent_data' => ['metadata' => ['order_number' => $order->number]],
-                'success_url' => "{$returnUrl}&status=success",
-                'cancel_url' => "{$returnUrl}&status=cancel",
-            ], fn ($value): bool => $value !== null));
+            ->post(self::API_URL.'/checkout/sessions', $payload);
 
         $data = $response->json() ?? [];
+
+        if (! isset($data['url']) && str_contains((string) ($data['error']['message'] ?? ''), 'payment method types')) {
+            $response = Http::asForm()
+                ->withToken($secret)
+                ->post(self::API_URL.'/checkout/sessions', [
+                    ...$payload,
+                    'allowed_payment_method_types' => ['card'],
+                ]);
+            $data = $response->json() ?? [];
+        }
 
         return [
             'paymentUrl' => $data['url'] ?? null,
@@ -73,15 +85,28 @@ class StripeGateway implements ConfirmsPaymentOnReturn, PaymentGateway
     {
         $payload = $request->json()->all();
         $verified = $this->hasValidSignature($request->getContent(), (string) $request->header('Stripe-Signature'));
-        $isCheckoutEvent = in_array($payload['type'] ?? null, [
+        $type = $payload['type'] ?? null;
+        $object = is_array($payload['data']['object'] ?? null) ? $payload['data']['object'] : [];
+
+        if (in_array($type, [
             'checkout.session.completed',
             'checkout.session.async_payment_succeeded',
             'checkout.session.async_payment_failed',
-        ], true);
+        ], true)) {
+            $result = $this->sessionResult($object);
+        } elseif (in_array($type, ['payment_intent.succeeded', 'payment_intent.payment_failed'], true)) {
+            $result = [
+                'orderNumber' => $object['metadata']['order_number'] ?? null,
+                'gatewayRef' => $object['id'] ?? null,
+                'paid' => $type === 'payment_intent.succeeded' && ($object['status'] ?? null) === 'succeeded',
+            ];
+        } else {
+            $result = $this->sessionResult([]);
+        }
 
         return [
             'verified' => $verified,
-            ...$this->sessionResult($isCheckoutEvent ? ($payload['data']['object'] ?? []) : []),
+            ...$result,
             'payload' => $payload,
         ];
     }

@@ -755,7 +755,12 @@ export function SplitBanner() {
   const { t } = useShop();
   return (
     <section className="split">
-      <div className="split-img"><img src="/images/hero-2.jpg" alt="" loading="lazy" /></div>
+      <div className="split-img">
+        <picture>
+          <source srcSet="/images/hero-2.webp" type="image/webp" />
+          <img src="/images/hero-2.jpg" alt="" loading="lazy" width="1440" height="720" />
+        </picture>
+      </div>
       <div className="split-text">
         <span className="eyebrow">{t('ourStory')}</span>
         <h2>{t('splitTitle1')}<br />{t('splitTitle2')}</h2>
