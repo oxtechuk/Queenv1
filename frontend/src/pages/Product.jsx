@@ -149,11 +149,6 @@ export default function Product() {
     return !v || v.stock > 0;
   };
 
-  const chartTag = (field, val) => {
-    const match = SIZE_CHART.find((row) => String(row[field]) === val);
-    return match ? `${val} (${match.size})` : val;
-  };
-
   const handleBaseSizeChange = (val) => {
     setCustomBaseSize(val);
     setError('');
@@ -368,7 +363,7 @@ export default function Product() {
                           >
                             <option value="">{t('customChoosePlaceholder')}</option>
                             {CUSTOM_LENGTH_OPTIONS.map((v) => (
-                              <option key={v} value={v}>{chartTag('length', v)}</option>
+                              <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         </label>
@@ -382,7 +377,7 @@ export default function Product() {
                           >
                             <option value="">{t('customChoosePlaceholder')}</option>
                             {CUSTOM_WIDTH_OPTIONS.map((v) => (
-                              <option key={v} value={v}>{chartTag('width', v)}</option>
+                              <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         </label>
@@ -396,7 +391,7 @@ export default function Product() {
                           >
                             <option value="">{t('customChoosePlaceholder')}</option>
                             {CUSTOM_SLEEVE_OPTIONS.map((v) => (
-                              <option key={v} value={v}>{chartTag('sleeve', v)}</option>
+                              <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         </label>
